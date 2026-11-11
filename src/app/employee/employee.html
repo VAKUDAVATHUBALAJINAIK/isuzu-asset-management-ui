@@ -14,6 +14,17 @@
   </header>
 
   <main class="employee-panel">
+
+    <!-- SUCCESS / ERROR MESSAGES -->
+    <div class="api-message success-message" *ngIf="successMessage">
+      {{ successMessage }}
+    </div>
+
+    <div class="api-message error-message" *ngIf="pageError">
+      {{ pageError }}
+    </div>
+
+    <!-- TOOLBAR -->
     <section class="toolbar">
       <div class="toolbar-actions">
         <button class="btn btn-primary" (click)="openAdd()">
@@ -22,8 +33,11 @@
 
         <label class="btn btn-outline import-btn">
           <span>♧</span> Import Excel
-          <input type="file" accept=".xlsx,.xls,.csv"
-                 (change)="importFile($event)" hidden>
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            (change)="importFile($event)"
+            hidden>
         </label>
       </div>
 
@@ -38,10 +52,15 @@
 
       <label class="department-filter">
         <span>▽</span>
-        <select [(ngModel)]="selectedDepartment"
-                (ngModelChange)="onFilterChange()">
+        <select
+          [(ngModel)]="selectedDepartment"
+          (ngModelChange)="onFilterChange()">
+
           <option value="">All Departments</option>
-          <option *ngFor="let department of departments" [value]="department">
+
+          <option
+            *ngFor="let department of departments"
+            [value]="department">
             {{ department }}
           </option>
         </select>
@@ -51,95 +70,147 @@
         <button class="btn btn-outline export-btn" (click)="exportPdf()">
           <span>♧</span> PDF
         </button>
+
         <button class="btn btn-outline export-btn" (click)="exportExcel()">
           <span>▤</span> Excel
         </button>
       </div>
     </section>
 
+    <!-- EMPLOYEE GRID -->
     <section class="employee-grid">
-      <article
-        *ngFor="let employee of paginatedEmployees; let i = index"
-        class="employee-card"
-        [ngClass]="'tone-' + ((employee.id - 1) % 8)">
 
-        <div class="card-top">
-          <div class="identity">
-            <div class="avatar">{{ employee.initials }}</div>
-            <div class="identity-text">
-              <h3>{{ employee.name }}</h3>
-              <p>{{ employee.employeeId }}</p>
+      <!-- LOADING -->
+      <div class="empty-state" *ngIf="loading">
+        <h3>Loading employees...</h3>
+        <p>Please wait while employee records are loading.</p>
+      </div>
+
+      <!-- EMPLOYEE CARDS -->
+      <ng-container *ngIf="!loading">
+
+        <article
+          *ngFor="let employee of paginatedEmployees; let i = index"
+          class="employee-card"
+          [ngClass]="'tone-' + ((employee.id - 1) % 8)">
+
+          <div class="card-top">
+            <div class="identity">
+              <div class="avatar">{{ employee.initials }}</div>
+
+              <div class="identity-text">
+                <h3>{{ employee.name }}</h3>
+                <p>{{ employee.employeeId }}</p>
+              </div>
             </div>
+
+            <button
+              class="status-pill"
+              [class.inactive]="!employee.active"
+              (click)="toggleStatus(employee)"
+              [title]="'Change status for ' + employee.name">
+
+              <span class="status-dot"></span>
+              {{ employee.active ? 'Active' : 'Inactive' }}
+            </button>
           </div>
 
-          <button
-            class="status-pill"
-            [class.inactive]="!employee.active"
-            (click)="toggleStatus(employee)"
-            [title]="'Change status for ' + employee.name">
-            <span class="status-dot"></span>
-            {{ employee.active ? 'Active' : 'Inactive' }}
+          <div class="details">
+
+            <div class="detail-row">
+              <span class="detail-icon">♟</span>
+              <span class="detail-label">Designation</span>
+              <span class="detail-value">{{ employee.designation }}</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-icon">▤</span>
+              <span class="detail-label">Department</span>
+              <span class="detail-value">{{ employee.department }}</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-icon">⌖</span>
+              <span class="detail-label">Branch</span>
+              <span class="detail-value">{{ employee.branch || '-' }}</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-icon">♧</span>
+              <span class="detail-label">Mobile</span>
+              <span class="detail-value">{{ employee.mobile || '-' }}</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-icon">✉</span>
+              <span class="detail-label">Email</span>
+              <span
+                class="detail-value email-value"
+                [title]="employee.email">
+                {{ employee.email || '-' }}
+              </span>
+            </div>
+
+          </div>
+
+          <div class="card-actions">
+            <button
+              class="action-btn view-btn"
+              title="View employee"
+              (click)="openView(employee)">⌕</button>
+
+            <button
+              class="action-btn edit-btn"
+              title="Edit employee"
+              (click)="openEdit(employee)">✎</button>
+
+            <button
+              class="action-btn delete-btn"
+              title="Delete employee"
+              (click)="deleteEmployee(employee)">♜</button>
+          </div>
+
+        </article>
+
+        <!-- EMPTY STATE -->
+        <div
+          class="empty-state"
+          *ngIf="filteredEmployees.length === 0">
+
+          <div class="empty-icon">⌕</div>
+          <h3>No employees found</h3>
+          <p>Try changing your search or department filter.</p>
+
+          <button class="btn btn-primary" (click)="openAdd()">
+            ＋ New Employee
           </button>
         </div>
 
-        <div class="details">
-          <div class="detail-row">
-            <span class="detail-icon">♟</span>
-            <span class="detail-label">Designation</span>
-            <span class="detail-value">{{ employee.designation }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-icon">▤</span>
-            <span class="detail-label">Department</span>
-            <span class="detail-value">{{ employee.department }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-icon">⌖</span>
-            <span class="detail-label">Branch</span>
-            <span class="detail-value">{{ employee.branch }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-icon">♧</span>
-            <span class="detail-label">Mobile</span>
-            <span class="detail-value">{{ employee.mobile }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-icon">✉</span>
-            <span class="detail-label">Email</span>
-            <span class="detail-value email-value" [title]="employee.email">
-              {{ employee.email }}
-            </span>
-          </div>
-        </div>
+      </ng-container>
 
-        <div class="card-actions">
-          <button class="action-btn view-btn" title="View employee"
-                  (click)="openView(employee)">⌕</button>
-          <button class="action-btn edit-btn" title="Edit employee"
-                  (click)="openEdit(employee)">✎</button>
-          <button class="action-btn delete-btn" title="Delete employee"
-                  (click)="deleteEmployee(employee)">♜</button>
-        </div>
-      </article>
-
-      <div class="empty-state" *ngIf="filteredEmployees.length === 0">
-        <div class="empty-icon">⌕</div>
-        <h3>No employees found</h3>
-        <p>Try changing your search or department filter.</p>
-        <button class="btn btn-primary" (click)="openAdd()">＋ New Employee</button>
-      </div>
     </section>
 
+    <!-- PAGINATION -->
     <footer class="pagination-bar">
-      <span class="total-count">Total: {{ filteredEmployees.length }} employees</span>
+
+      <span class="total-count">
+        Total: {{ totalRecords }} employees
+      </span>
 
       <div class="pagination-controls">
-        <span>Showing {{ showingStart }}-{{ showingEnd }} of
-          {{ filteredEmployees.length }} entries</span>
+
+        <span>
+          Showing {{ showingStart }}-{{ showingEnd }}
+          of {{ totalRecords }} entries
+        </span>
 
         <label class="page-size">
           Rows per page:
-          <select [(ngModel)]="pageSize" (ngModelChange)="onFilterChange()">
+
+          <select
+            [(ngModel)]="pageSize"
+            (ngModelChange)="onFilterChange()">
+
             <option [ngValue]="4">4</option>
             <option [ngValue]="8">8</option>
             <option [ngValue]="10">10</option>
@@ -147,112 +218,233 @@
           </select>
         </label>
 
-        <button class="page-btn current-page">{{ currentPage }}</button>
-        <button class="page-btn" [disabled]="currentPage >= totalPages"
-                (click)="changePage(currentPage + 1)">›</button>
+        <button class="page-btn current-page">
+          {{ currentPage }}
+        </button>
+
+        <button
+          class="page-btn"
+          [disabled]="currentPage >= totalPages || loading"
+          (click)="changePage(currentPage + 1)">
+          ›
+        </button>
+
       </div>
     </footer>
+
   </main>
 </div>
 
-<div class="modal-backdrop" *ngIf="showForm" (click)="closeForm()">
-  <section class="employee-modal" role="dialog" aria-modal="true"
-           aria-labelledby="employee-modal-title"
-           (click)="$event.stopPropagation()">
 
+<!-- EMPLOYEE MODAL -->
+<div
+  class="modal-backdrop"
+  *ngIf="showForm"
+  (click)="closeForm()">
+
+  <section
+    class="employee-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="employee-modal-title"
+    (click)="$event.stopPropagation()">
+
+    <!-- MODAL HEADER -->
     <header class="modal-header">
       <div>
         <h2 id="employee-modal-title">
-          {{ modalMode === 'add' ? 'New Employee' :
-             modalMode === 'edit' ? 'Edit Employee' : 'Employee Details' }}
+          {{
+            modalMode === 'add' ? 'New Employee' :
+            modalMode === 'edit' ? 'Edit Employee' :
+            'Employee Details'
+          }}
         </h2>
+
         <p>
-          {{ modalMode === 'view' ? 'Review employee information' :
-             'Enter the employee information below' }}
+          {{
+            modalMode === 'view'
+              ? 'Review employee information'
+              : 'Enter the employee information below'
+          }}
         </p>
       </div>
-      <button class="modal-close" type="button"
-              (click)="closeForm()">×</button>
+
+      <button
+        class="modal-close"
+        type="button"
+        (click)="closeForm()">×</button>
     </header>
 
+    <!-- EMPLOYEE FORM -->
     <form #employeeForm="ngForm" (ngSubmit)="saveEmployee()">
+
       <div class="form-grid">
+
         <label>
           Employee ID
-          <input name="employeeId" [(ngModel)]="form.employeeId" readonly>
+          <input
+            name="employeeId"
+            [(ngModel)]="form.employeeId"
+            readonly
+            placeholder="Generated automatically">
         </label>
 
         <label>
           Employee Name <span class="required">*</span>
-          <input name="name" [(ngModel)]="form.name" required
-                 [readonly]="modalMode === 'view'"
-                 placeholder="Enter full name">
+          <input
+            name="name"
+            [(ngModel)]="form.name"
+            required
+            [readonly]="modalMode === 'view'"
+            placeholder="Enter full name">
         </label>
 
         <label>
           Designation <span class="required">*</span>
-          <input name="designation" [(ngModel)]="form.designation" required
-                 [readonly]="modalMode === 'view'"
-                 placeholder="e.g. Software Engineer">
+          <input
+            name="designation"
+            [(ngModel)]="form.designation"
+            required
+            [readonly]="modalMode === 'view'"
+            placeholder="e.g. Software Engineer">
         </label>
 
         <label>
           Department <span class="required">*</span>
-          <select name="department" [(ngModel)]="form.department" required
-                  [disabled]="modalMode === 'view'">
+          <select
+            name="department"
+            [(ngModel)]="form.department"
+            required
+            [disabled]="modalMode === 'view'">
+
             <option value="">Select department</option>
-            <option *ngFor="let department of departments" [value]="department">
+
+            <option
+              *ngFor="let department of departments"
+              [value]="department">
               {{ department }}
             </option>
+
             <option value="IT" *ngIf="!departments.includes('IT')">IT</option>
             <option value="HR" *ngIf="!departments.includes('HR')">HR</option>
             <option value="Finance" *ngIf="!departments.includes('Finance')">Finance</option>
             <option value="Sales" *ngIf="!departments.includes('Sales')">Sales</option>
             <option value="Support" *ngIf="!departments.includes('Support')">Support</option>
+
           </select>
         </label>
 
         <label>
           Branch
-          <input name="branch" [(ngModel)]="form.branch"
-                 [readonly]="modalMode === 'view'"
-                 placeholder="Enter branch">
+          <input
+            name="branch"
+            [(ngModel)]="form.branch"
+            [readonly]="modalMode === 'view'"
+            placeholder="Enter branch">
         </label>
 
         <label>
           Mobile
-          <input name="mobile" [(ngModel)]="form.mobile"
-                 [readonly]="modalMode === 'view'"
-                 placeholder="Enter mobile number">
+          <input
+            name="mobile"
+            [(ngModel)]="form.mobile"
+            [readonly]="modalMode === 'view'"
+            placeholder="Enter mobile number">
         </label>
 
         <label class="full-width">
           Email
-          <input type="email" name="email" [(ngModel)]="form.email"
-                 [readonly]="modalMode === 'view'"
-                 placeholder="name@example.com">
+          <input
+            type="email"
+            name="email"
+            [(ngModel)]="form.email"
+            [readonly]="modalMode === 'view'"
+            placeholder="name@example.com">
         </label>
 
+        <!-- DATE OF JOINING -->
+        <label>
+          Date of Joining
+          <input
+            type="date"
+            name="date_Of_Joining"
+            [(ngModel)]="form.date_Of_Joining"
+            [readonly]="modalMode === 'view'">
+        </label>
+
+        <!-- ADDRESS -->
+        <label>
+          Address
+          <input
+            name="address"
+            [(ngModel)]="form.address"
+            [readonly]="modalMode === 'view'"
+            placeholder="Enter employee address">
+        </label>
+
+        <!-- REMARKS -->
+        <label class="full-width">
+          Remarks
+          <textarea
+            name="remarks"
+            [(ngModel)]="form.remarks"
+            [readonly]="modalMode === 'view'"
+            rows="3"
+            placeholder="Enter remarks">
+          </textarea>
+        </label>
+
+        <!-- STATUS -->
         <label class="status-field full-width">
-          <input type="checkbox" name="active" [(ngModel)]="form.active"
-                 [disabled]="modalMode === 'view'">
+          <input
+            type="checkbox"
+            name="active"
+            [(ngModel)]="form.active"
+            [disabled]="modalMode === 'view'">
+
           <span>Active employee</span>
         </label>
+
       </div>
 
+      <!-- MODAL FOOTER -->
       <footer class="modal-footer">
-        <button class="btn btn-outline" type="button" (click)="closeForm()">
+
+        <button
+          class="btn btn-outline"
+          type="button"
+          (click)="closeForm()">
+
           {{ modalMode === 'view' ? 'Close' : 'Cancel' }}
         </button>
-        <button class="btn btn-primary" type="submit"
-                *ngIf="modalMode !== 'view'"
-                [disabled]="employeeForm.invalid">
-          {{ modalMode === 'edit' ? 'Save Changes' : 'Create Employee' }}
+
+        <button
+          class="btn btn-primary"
+          type="submit"
+          *ngIf="modalMode !== 'view'"
+          [disabled]="employeeForm.invalid || isSaving">
+
+          {{
+            isSaving
+              ? 'Saving...'
+              : modalMode === 'edit'
+                ? 'Save Changes'
+                : 'Create Employee'
+          }}
         </button>
-        <button class="btn btn-outline" type="button"
-                *ngIf="modalMode === 'view'"
-                (click)="openEdit(form)">Edit Employee</button>
+
+        <button
+          class="btn btn-outline"
+          type="button"
+          *ngIf="modalMode === 'view'"
+          (click)="openEdit(form)">
+
+          Edit Employee
+        </button>
+
       </footer>
+
     </form>
+
   </section>
 </div>

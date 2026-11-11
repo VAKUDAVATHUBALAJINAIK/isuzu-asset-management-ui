@@ -1,7 +1,12 @@
 
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+
+import {
+  EmployeeService,
+  Employee as EmployeeApiModel
+} from '../services/employee.service';
 
 interface EmployeeRecord {
   id: number;
@@ -14,6 +19,10 @@ interface EmployeeRecord {
   mobile: string;
   email: string;
   active: boolean;
+  date_Of_Joining: string | null;
+  address: string;
+  remarks: string;
+  profile_Photo: string | null;
 }
 
 @Component({
@@ -23,7 +32,12 @@ interface EmployeeRecord {
   templateUrl: './employee.html',
   styleUrl: './employee.scss'
 })
-export class Employee {
+export class Employee implements OnInit {
+
+  // =====================================================
+  // PAGE SETTINGS
+  // =====================================================
+
   searchText = '';
   selectedDepartment = '';
   pageSize = 8;
@@ -31,63 +45,94 @@ export class Employee {
 
   showForm = false;
   modalMode: 'add' | 'edit' | 'view' = 'add';
+
   selectedEmployee: EmployeeRecord | null = null;
 
-  employees: EmployeeRecord[] = [
-    { id: 1, employeeId: 'EMP001', name: 'Nigar Sultana', initials: 'NI', designation: 'IT Engineer', department: 'IT', branch: 'Dhaka HQ', mobile: '01833445566', email: 'nigar.sultana@example.com', active: true },
-    { id: 2, employeeId: 'EMP002', name: 'Fariqur Islam', initials: 'FH', designation: 'Team Lead', department: 'Sales', branch: 'Sylhet', mobile: '01874055678', email: 'fariqur.islam@example.com', active: false },
-    { id: 3, employeeId: 'EMP003', name: 'Niger Sultana', initials: 'NS', designation: 'Software Engineer', department: 'IT', branch: 'Dhaka HQ', mobile: '01999556677', email: 'niger.sultana@example.com', active: true },
-    { id: 4, employeeId: 'EMP004', name: 'Anisur Rahman', initials: 'AR', designation: 'Finance Executive', department: 'Finance', branch: 'Dhaka HQ', mobile: '01734567890', email: 'anisur.rahman@example.com', active: true },
-    { id: 5, employeeId: 'EMP005', name: 'Laila Hasan', initials: 'LH', designation: 'Assistant Manager', department: 'HR', branch: 'Dhaka HQ', mobile: '01844556677', email: 'laila.hasan@example.com', active: false },
-    { id: 6, employeeId: 'EMP006', name: 'Farhan Chowdhury', initials: 'FC', designation: 'Network Engineer', department: 'IT', branch: 'Chittagong', mobile: '01744556677', email: 'farhan.c@example.com', active: true },
-    { id: 7, employeeId: 'EMP007', name: 'Sumiya Yasmin', initials: 'SY', designation: 'Support Lead', department: 'Support', branch: 'Chittagong', mobile: '01633445570', email: 'sumiya.y@example.com', active: true },
-    { id: 8, employeeId: 'EMP008', name: 'Irfan Mahmud', initials: 'IM', designation: 'Developer', department: 'IT', branch: 'Dhaka HQ', mobile: '01999887766', email: 'irfan.m@example.com', active: true }
-  ];
+  // =====================================================
+  // API DATA
+  // =====================================================
+
+  employees: EmployeeRecord[] = [];
+
+  loading = false;
+  isSaving = false;
+  isDeleting = false;
+
+  pageError = '';
+  successMessage = '';
+
+  totalRecords = 0;
+  apiTotalPages = 0;
+
+  // =====================================================
+  // EMPLOYEE FORM
+  // =====================================================
 
   form: EmployeeRecord = this.emptyEmployee();
 
+  constructor(
+    private readonly employeeService: EmployeeService
+  ) {}
+
+  // =====================================================
+  // INITIALIZE COMPONENT
+  // =====================================================
+
+  ngOnInit(): void {
+    this.loadEmployees();
+  }
+
+  // =====================================================
+  // DEPARTMENT LIST
+  // =====================================================
+
   get departments(): string[] {
-    return [...new Set(this.employees.map(e => e.department))].sort();
+    return [
+      ...new Set(
+        this.employees
+          .map(employee => employee.department)
+          .filter(department => !!department)
+      )
+    ].sort();
   }
 
-  get filteredEmployees(): EmployeeRecord[] {
-    const search = this.searchText.trim().toLowerCase();
+  // =====================================================
+  // FILTER EMPLOYEES
+  // =====================================================
 
-    return this.employees.filter(employee => {
-      const matchesSearch = !search || [
-        employee.name,
-        employee.employeeId,
-        employee.department,
-        employee.designation,
-        employee.email
-      ].some(value => value.toLowerCase().includes(search));
-
-      const matchesDepartment =
-        !this.selectedDepartment ||
-        employee.department === this.selectedDepartment;
-
-      return matchesSearch && matchesDepartment;
-    });
-  }
+ get filteredEmployees(): EmployeeRecord[] {
+  return this.employees;
+}
+  // =====================================================
+  // PAGINATION
+  // =====================================================
 
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredEmployees.length / this.pageSize));
+    return this.apiTotalPages ||
+      Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
   }
 
   get paginatedEmployees(): EmployeeRecord[] {
-    const start = (this.currentPage - 1) * this.pageSize;
-    return this.filteredEmployees.slice(start, start + this.pageSize);
+    // API already returns the requested page.
+    return this.filteredEmployees;
   }
 
   get showingStart(): number {
-    return this.filteredEmployees.length
+    return this.totalRecords > 0
       ? (this.currentPage - 1) * this.pageSize + 1
       : 0;
   }
 
   get showingEnd(): number {
-    return Math.min(this.currentPage * this.pageSize, this.filteredEmployees.length);
+    return Math.min(
+      this.currentPage * this.pageSize,
+      this.totalRecords
+    );
   }
+
+  // =====================================================
+  // EMPTY EMPLOYEE
+  // =====================================================
 
   private emptyEmployee(): EmployeeRecord {
     return {
@@ -100,136 +145,622 @@ export class Employee {
       branch: '',
       mobile: '',
       email: '',
-      active: true
+      active: true,
+      date_Of_Joining: null,
+      address: '',
+      remarks: '',
+      profile_Photo: null
     };
   }
 
-  onFilterChange(): void {
-    this.currentPage = 1;
-  }
+  // =====================================================
+  // MAP API EMPLOYEE TO UI MODEL
+  // =====================================================
 
-  openAdd(): void {
-    this.modalMode = 'add';
-    this.form = this.emptyEmployee();
-    this.form.employeeId = this.generateEmployeeId();
-    this.showForm = true;
-  }
+  private mapEmployee(employee: EmployeeApiModel): EmployeeRecord {
 
-  openEdit(employee: EmployeeRecord): void {
-    this.modalMode = 'edit';
-    this.form = { ...employee };
-    this.showForm = true;
-  }
+    const name = employee.employee_Name || '';
 
-  openView(employee: EmployeeRecord): void {
-    this.modalMode = 'view';
-    this.form = { ...employee };
-    this.showForm = true;
-  }
+    return {
+      id: employee.employee_Id ?? 0,
 
-  closeForm(): void {
-    this.showForm = false;
-  }
+      employeeId: employee.employee_Code || '',
 
-  saveEmployee(): void {
-    if (!this.form.name.trim() ||
-        !this.form.department ||
-        !this.form.designation.trim()) {
-      return;
-    }
+      name,
 
-    const employee = {
-      ...this.form,
-      name: this.form.name.trim(),
-      initials: this.form.name.trim()
+      initials: name
+        .trim()
         .split(/\s+/)
         .map(part => part[0])
         .join('')
         .slice(0, 2)
-        .toUpperCase()
+        .toUpperCase(),
+
+      designation: employee.designation || '',
+
+      department: employee.department || '',
+
+      branch: employee.branch || '',
+
+      mobile: employee.mobile || '',
+
+      email: employee.email || '',
+
+      active: employee.is_Active,
+
+      date_Of_Joining: employee.date_Of_Joining
+        ? employee.date_Of_Joining.substring(0, 10)
+        : null,
+
+      address: employee.address || '',
+
+      remarks: employee.remarks || '',
+
+      profile_Photo: employee.profile_Photo ?? null
     };
-
-    if (this.modalMode === 'edit') {
-      this.employees = this.employees.map(e =>
-        e.id === employee.id ? employee : e
-      );
-    } else {
-      employee.id = Math.max(0, ...this.employees.map(e => e.id)) + 1;
-      employee.employeeId = this.generateEmployeeId();
-      this.employees = [employee, ...this.employees];
-      this.currentPage = 1;
-    }
-
-    this.closeForm();
   }
 
-  deleteEmployee(employee: EmployeeRecord): void {
-    if (!confirm(`Delete ${employee.name} (${employee.employeeId})?`)) {
+  // =====================================================
+  // GET ALL EMPLOYEES API
+  // GET /api/Employee/GetAllEmployees
+  // =====================================================
+
+  loadEmployees(): void {
+
+    this.loading = true;
+    this.pageError = '';
+
+    this.employeeService.getAllEmployees(
+      this.currentPage,
+      this.pageSize,
+      this.searchText,
+      this.selectedDepartment
+    ).subscribe({
+
+      next: response => {
+
+        const raw: any = response;
+
+        // Supports direct and wrapped API responses.
+        const result = raw?.data ?? raw;
+
+        const records: any[] = Array.isArray(result)
+          ? result
+          : result?.employees ??
+            result?.Employees ??
+            raw?.employees ??
+            raw?.Employees ??
+            [];
+
+        this.employees = records.map(employee =>
+          this.mapEmployee(employee)
+        );
+
+        this.totalRecords =
+          result?.totalRecords ??
+          result?.TotalRecords ??
+          raw?.totalRecords ??
+          raw?.TotalRecords ??
+          this.employees.length;
+
+        this.apiTotalPages =
+          result?.totalPages ??
+          result?.TotalPages ??
+          raw?.totalPages ??
+          raw?.TotalPages ??
+          Math.max(
+            1,
+            Math.ceil(this.totalRecords / this.pageSize)
+          );
+
+        this.loading = false;
+      },
+
+      error: error => {
+
+        console.error('GetAllEmployees API error:', error);
+
+        this.pageError =
+          error?.error?.message ||
+          'Unable to load employees. Please try again.';
+
+        this.loading = false;
+      }
+    });
+  }
+
+  // =====================================================
+  // GET ACTIVE EMPLOYEES API
+  // GET /api/Employee/GetActiveEmployees
+  // =====================================================
+
+  loadActiveEmployees(): void {
+
+    this.loading = true;
+    this.pageError = '';
+
+    this.employeeService.getActiveEmployees().subscribe({
+
+      next: response => {
+
+        const raw: any = response;
+        const result = raw?.data ?? raw;
+
+        const records: any[] = Array.isArray(result)
+          ? result
+          : result?.employees ??
+            result?.Employees ??
+            [];
+
+        this.employees = records.map(employee =>
+          this.mapEmployee(employee)
+        );
+
+        this.totalRecords = this.employees.length;
+
+        this.apiTotalPages = Math.max(
+          1,
+          Math.ceil(this.totalRecords / this.pageSize)
+        );
+
+        this.currentPage = 1;
+        this.loading = false;
+      },
+
+      error: error => {
+
+        console.error('GetActiveEmployees API error:', error);
+
+        this.pageError =
+          error?.error?.message ||
+          'Unable to load active employees.';
+
+        this.loading = false;
+      }
+    });
+  }
+
+  // =====================================================
+  // FILTER CHANGE
+  // =====================================================
+
+  onFilterChange(): void {
+
+    this.currentPage = 1;
+    this.loadEmployees();
+  }
+
+  // =====================================================
+  // OPEN ADD EMPLOYEE
+  // =====================================================
+
+  openAdd(): void {
+
+    this.modalMode = 'add';
+
+    this.form = this.emptyEmployee();
+
+    this.selectedEmployee = null;
+
+    this.pageError = '';
+
+    this.showForm = true;
+  }
+
+  // =====================================================
+  // GET EMPLOYEE BY ID
+  // GET /api/Employee/GetEmployee/{id}
+  // =====================================================
+
+  private loadEmployeeDetails(
+    id: number,
+    mode: 'edit' | 'view'
+  ): void {
+
+    this.employeeService.getEmployeeById(id).subscribe({
+
+      next: response => {
+
+        const raw: any = response;
+        const result = raw?.data ?? raw;
+
+        if (!result || Array.isArray(result)) {
+          return;
+        }
+
+        this.form = this.mapEmployee(result);
+      },
+
+      error: error => {
+
+        console.error('GetEmployee API error:', error);
+
+        this.pageError =
+          error?.error?.message ||
+          'Unable to retrieve employee details.';
+      }
+    });
+  }
+
+  // =====================================================
+  // OPEN EDIT
+  // =====================================================
+
+  openEdit(employee: EmployeeRecord): void {
+
+    this.modalMode = 'edit';
+
+    this.form = { ...employee };
+
+    this.selectedEmployee = employee;
+
+    this.pageError = '';
+
+    this.showForm = true;
+
+    this.loadEmployeeDetails(employee.id, 'edit');
+  }
+
+  // =====================================================
+  // OPEN VIEW
+  // =====================================================
+
+  openView(employee: EmployeeRecord): void {
+
+    this.modalMode = 'view';
+
+    this.form = { ...employee };
+
+    this.selectedEmployee = employee;
+
+    this.pageError = '';
+
+    this.showForm = true;
+
+    this.loadEmployeeDetails(employee.id, 'view');
+  }
+
+  // =====================================================
+  // CLOSE FORM
+  // =====================================================
+
+  closeForm(): void {
+
+    this.showForm = false;
+
+    this.selectedEmployee = null;
+  }
+
+  // =====================================================
+  // CONVERT FORM TO API REQUEST
+  // =====================================================
+
+  private getEmployeeRequest() {
+
+    return {
+      employee_Name: this.form.name.trim(),
+
+      designation: this.form.designation.trim(),
+
+      department: this.form.department.trim(),
+
+      branch: this.form.branch.trim() || null,
+
+      mobile: this.form.mobile.trim() || null,
+
+      email: this.form.email.trim() || null,
+
+      is_Active: this.form.active,
+
+      date_Of_Joining: this.form.date_Of_Joining || null,
+
+      address: this.form.address.trim() || null,
+
+      remarks: this.form.remarks.trim() || null,
+
+      profile_Photo: this.form.profile_Photo || null
+    };
+  }
+
+  // =====================================================
+  // SAVE EMPLOYEE API
+  // POST /api/Employee/SaveEmployee
+  // =====================================================
+
+  saveEmployee(): void {
+
+    if (
+      !this.form.name.trim() ||
+      !this.form.department.trim() ||
+      !this.form.designation.trim()
+    ) {
+
+      this.pageError =
+        'Employee name, designation and department are required.';
+
       return;
     }
 
-    this.employees = this.employees.filter(e => e.id !== employee.id);
-    this.currentPage = Math.min(this.currentPage, this.totalPages);
+    this.isSaving = true;
+
+    this.pageError = '';
+    this.successMessage = '';
+
+    const isEdit = this.modalMode === 'edit';
+
+    const request = this.getEmployeeRequest();
+
+    const request$ = isEdit
+      ? this.employeeService.updateEmployee(this.form.id, request)
+      : this.employeeService.saveEmployee(request);
+
+    request$.subscribe({
+
+      next: (response: any) => {
+
+        if (response?.success === false) {
+
+          this.pageError =
+            response.message || 'Unable to save employee.';
+
+          this.isSaving = false;
+
+          return;
+        }
+
+        this.successMessage = isEdit
+          ? 'Employee updated successfully.'
+          : 'Employee created successfully.';
+
+        this.isSaving = false;
+
+        this.closeForm();
+
+        if (!isEdit) {
+          this.currentPage = 1;
+        }
+
+        this.loadEmployees();
+      },
+
+      error: error => {
+
+        console.error('SaveEmployee API error:', error);
+
+        this.pageError =
+          error?.error?.message ||
+          'Unable to save employee. Please try again.';
+
+        this.isSaving = false;
+      }
+    });
   }
+
+  // =====================================================
+  // DELETE EMPLOYEE API
+  // GET /api/Employee/DeleteEmployee/{id}
+  // =====================================================
+
+  deleteEmployee(employee: EmployeeRecord): void {
+
+    if (!confirm(
+      `Delete ${employee.name} (${employee.employeeId})?`
+    )) {
+      return;
+    }
+
+    this.isDeleting = true;
+
+    this.pageError = '';
+
+    this.employeeService.deleteEmployee(employee.id).subscribe({
+
+      next: (response: any) => {
+
+        if (response?.success === false) {
+
+          this.pageError =
+            response.message || 'Unable to delete employee.';
+
+          this.isDeleting = false;
+
+          return;
+        }
+
+        this.successMessage = 'Employee deleted successfully.';
+
+        this.isDeleting = false;
+
+        if (
+          this.employees.length === 1 &&
+          this.currentPage > 1
+        ) {
+          this.currentPage--;
+        }
+
+        this.loadEmployees();
+      },
+
+      error: error => {
+
+        console.error('DeleteEmployee API error:', error);
+
+        this.pageError =
+          error?.error?.message ||
+          'Unable to delete employee. Please try again.';
+
+        this.isDeleting = false;
+      }
+    });
+  }
+
+  // =====================================================
+  // ACTIVE / INACTIVE STATUS
+  // Uses UpdateEmployee API
+  // =====================================================
 
   toggleStatus(employee: EmployeeRecord): void {
-    this.employees = this.employees.map(e =>
-      e.id === employee.id ? { ...e, active: !e.active } : e
-    );
+
+    const newStatus = !employee.active;
+
+    const request = {
+
+      employee_Name: employee.name,
+
+      designation: employee.designation,
+
+      department: employee.department,
+
+      branch: employee.branch || null,
+
+      mobile: employee.mobile || null,
+
+      email: employee.email || null,
+
+      is_Active: newStatus,
+
+      date_Of_Joining: employee.date_Of_Joining || null,
+
+      address: employee.address || null,
+
+      remarks: employee.remarks || null,
+
+      profile_Photo: employee.profile_Photo || null
+    };
+
+    this.employeeService.updateEmployee(
+      employee.id,
+      request
+    ).subscribe({
+
+      next: (response: any) => {
+
+        if (response?.success === false) {
+
+          this.pageError =
+            response.message || 'Unable to update employee status.';
+
+          return;
+        }
+
+        this.successMessage =
+          'Employee status updated successfully.';
+
+        this.loadEmployees();
+      },
+
+      error: error => {
+
+        console.error('Update employee status API error:', error);
+
+        this.pageError =
+          error?.error?.message ||
+          'Unable to update employee status.';
+      }
+    });
   }
 
+  // =====================================================
+  // PAGINATION
+  // =====================================================
+
   changePage(page: number): void {
-    if (page >= 1 && page <= this.totalPages) {
+
+    if (
+      page >= 1 &&
+      page <= this.totalPages &&
+      page !== this.currentPage
+    ) {
+
       this.currentPage = page;
+
+      this.loadEmployees();
     }
   }
 
-  private generateEmployeeId(): string {
-    const maxId = Math.max(
-      0,
-      ...this.employees.map(e => Number(e.employeeId.replace('EMP', '')) || 0)
-    );
-    return `EMP${String(maxId + 1).padStart(3, '0')}`;
-  }
+  // =====================================================
+  // EXPORT CSV
+  // =====================================================
 
   exportExcel(): void {
+
     const headers = [
-      'Employee ID', 'Name', 'Designation', 'Department',
-      'Branch', 'Mobile', 'Email', 'Status'
+      'Employee ID',
+      'Name',
+      'Designation',
+      'Department',
+      'Branch',
+      'Mobile',
+      'Email',
+      'Status'
     ];
 
-    const rows = this.filteredEmployees.map(e => [
-      e.employeeId, e.name, e.designation, e.department,
-      e.branch, e.mobile, e.email, e.active ? 'Active' : 'Inactive'
+    const rows = this.filteredEmployees.map(employee => [
+
+      employee.employeeId,
+
+      employee.name,
+
+      employee.designation,
+
+      employee.department,
+
+      employee.branch,
+
+      employee.mobile,
+
+      employee.email,
+
+      employee.active ? 'Active' : 'Inactive'
     ]);
 
     const csv = [headers, ...rows]
       .map(row => row.map(value =>
-        `"${String(value).replace(/"/g, '""')}"`
+        `"${String(value ?? '').replace(/"/g, '""')}"`
       ).join(','))
       .join('\r\n');
 
     const blob = new Blob(['\uFEFF' + csv], {
       type: 'text/csv;charset=utf-8;'
     });
+
     const url = URL.createObjectURL(blob);
+
     const link = document.createElement('a');
+
     link.href = url;
+
     link.download = 'employees.csv';
+
     link.click();
+
     URL.revokeObjectURL(url);
   }
+
+  // =====================================================
+  // PRINT
+  // =====================================================
 
   exportPdf(): void {
     window.print();
   }
 
+  // =====================================================
+  // IMPORT EXCEL
+  // =====================================================
+
   importFile(event: Event): void {
+
     const input = event.target as HTMLInputElement;
+
     const file = input.files?.[0];
 
     if (file) {
-      alert(`Selected "${file.name}". Excel import will be connected next.`);
+
+      alert(
+        `Selected "${file.name}". Excel import will be connected next.`
+      );
+
       input.value = '';
     }
   }
