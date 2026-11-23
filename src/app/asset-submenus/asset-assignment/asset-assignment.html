@@ -1,0 +1,634 @@
+
+<div class="assignment-page">
+
+  <!-- PAGE TITLE -->
+  <div class="page-heading">
+    <div class="heading-left">
+      <button type="button"
+              class="back-button"
+              title="Go back"
+              (click)="goBack()">
+        <span>←</span>
+      </button>
+
+      <div>
+        <h2>Asset Assignment</h2>
+        <p>Assign assets to employees</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT MESSAGES -->
+  <div class="alert success-alert" *ngIf="successMessage">
+    <span>✓</span>
+    {{ successMessage }}
+    <button type="button" (click)="clearMessages()">×</button>
+  </div>
+
+  <div class="alert error-alert" *ngIf="errorMessage">
+    <span>!</span>
+    {{ errorMessage }}
+    <button type="button" (click)="clearMessages()">×</button>
+  </div>
+
+  <!-- ASSIGNMENT TABLE CARD -->
+  <section class="table-card">
+
+    <div class="table-toolbar">
+
+      <div class="toolbar-left">
+        <button class="new-button"
+                type="button"
+                (click)="openNewForm()">
+          <span>＋</span> New
+        </button>
+      </div>
+
+      <div class="toolbar-actions">
+
+        <!-- SEARCH BUTTON -->
+        <button type="button"
+                class="toolbar-icon-button"
+                title="Search assignments"
+                (click)="toggleSearch()">
+
+          <svg viewBox="0 0 24 24"
+               width="18"
+               height="18"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-4-4"></path>
+          </svg>
+
+        </button>
+
+        <!-- SEARCH FIELD -->
+        <div class="search-box"
+             [class.expanded]="searchExpanded"
+             *ngIf="searchExpanded">
+
+          <span>⌕</span>
+
+          <input type="text"
+                 [(ngModel)]="searchText"
+                 name="assignmentSearch"
+                 placeholder="Search assignment, employee, asset..."
+                 (keyup.enter)="searchAssignments()">
+
+          <button type="button"
+                  *ngIf="searchText"
+                  title="Clear search"
+                  (click)="clearSearch()">
+            ×
+          </button>
+
+          <button type="button"
+                  class="search-submit-button"
+                  title="Search"
+                  (click)="searchAssignments()">
+            Search
+          </button>
+
+        </div>
+
+        <!-- EXCEL EXPORT -->
+        <button type="button"
+                class="export-button"
+                title="Export to Excel"
+                [disabled]="isExportingExcel || isExportingPdf"
+                (click)="exportToExcel()">
+
+          <span>▦</span>
+          {{ isExportingExcel ? 'Exporting...' : 'Excel' }}
+
+        </button>
+
+        <!-- PDF EXPORT -->
+        <button type="button"
+                class="pdf-button"
+                title="Export to PDF"
+                [disabled]="isExportingPdf || isExportingExcel"
+                (click)="exportToPdf()">
+
+          <span>▤</span>
+          {{ isExportingPdf ? 'Generating...' : 'PDF' }}
+
+        </button>
+
+      </div>
+    </div>
+
+    <!-- ASSIGNMENT TABLE -->
+    <div class="table-responsive">
+
+      <table class="assignment-table">
+
+        <thead>
+          <tr>
+            <th>ASSIGN NO.</th>
+            <th>DATE</th>
+            <th>EMPLOYEE</th>
+            <th>ASSET</th>
+            <th>DEPARTMENT</th>
+            <th>ASSIGNED BY</th>
+            <th>CONDITION</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <!-- LOADING -->
+          <tr *ngIf="loading">
+            <td colspan="9" class="loading-row">
+              Loading asset assignments...
+            </td>
+          </tr>
+
+          <!-- EMPTY -->
+          <tr *ngIf="!loading && assignments.length === 0">
+            <td colspan="9" class="empty-row">
+
+              <div class="empty-icon">▤</div>
+
+              <strong>No asset assignments found</strong>
+
+              <p>Click New to create an assignment.</p>
+
+            </td>
+          </tr>
+
+          <!-- DATA -->
+          <tr *ngFor="let item of assignments">
+
+            <td class="assignment-number">
+              {{ item.Assignment_No }}
+            </td>
+
+            <td>
+              {{ formatDate(item.Assignment_Date) }}
+            </td>
+
+            <td class="employee-name">
+              {{ item.Employee_Name }}
+            </td>
+
+            <td>
+              <div class="asset-cell">
+
+                <img *ngIf="item.Asset_Image"
+                     [src]="resolveImageUrl(item.Asset_Image)"
+                     alt="Asset">
+
+                <div>
+                  <strong>{{ item.Asset_Name }}</strong>
+                  <small>{{ item.Asset_Id }}</small>
+                </div>
+
+              </div>
+            </td>
+
+            <td>{{ item.Department }}</td>
+
+            <td>{{ item.Assigned_By }}</td>
+
+            <td>
+              <span class="condition-badge"
+                    [ngClass]="item.Asset_Condition?.toLowerCase()">
+                {{ item.Asset_Condition }}
+              </span>
+            </td>
+
+            <td>
+              <span class="status-badge"
+                    [ngClass]="item.Detail_Status?.toLowerCase()">
+                {{ item.Detail_Status }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+
+                <!-- WHATSAPP -->
+                <button type="button"
+                        class="action-btn whatsapp-btn"
+                        title="WhatsApp"
+                        (click)="sendWhatsApp(item)">
+                  <span>◉</span>
+                </button>
+
+                <!-- EDIT -->
+                <button type="button"
+                        class="action-btn edit-btn"
+                        title="Edit"
+                        [disabled]="item.Assignment_Status !== 'Active'"
+                        (click)="editAssignment(item)">
+                  <span>✎</span>
+                </button>
+
+                <!-- DELETE -->
+                <button type="button"
+                        class="action-btn delete-btn"
+                        title="Delete"
+                        (click)="deleteAssignment(item)">
+                  <span>▤</span>
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="table-footer">
+
+      <div class="total-records">
+        Total: {{ totalRecords }}
+      </div>
+
+      <div class="pagination-controls">
+
+        <span>
+          Showing {{ firstRecord }}-{{ lastRecord }}
+          of {{ totalRecords }} entries
+        </span>
+
+        <label>Rows per page:</label>
+
+        <select [(ngModel)]="pageSize"
+                name="pageSize"
+                (ngModelChange)="changePageSize()">
+
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="20">20</option>
+          <option [ngValue]="50">50</option>
+          <option [ngValue]="100">100</option>
+
+        </select>
+
+        <button type="button"
+                [disabled]="pageNumber <= 1"
+                (click)="changePage(pageNumber - 1)">
+          ‹
+        </button>
+
+        <span>
+          {{ pageNumber }} / {{ totalPages || 1 }}
+        </span>
+
+        <button type="button"
+                [disabled]="!totalPages || pageNumber >= totalPages"
+                (click)="changePage(pageNumber + 1)">
+          ›
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ===================================== -->
+  <!-- NEW / EDIT ASSIGNMENT MODAL -->
+  <!-- ===================================== -->
+
+  <div class="modal-overlay"
+       *ngIf="showForm"
+       (click)="closeForm()">
+
+    <section class="assignment-modal"
+             (click)="$event.stopPropagation()">
+
+      <!-- MODAL HEADER -->
+      <div class="modal-header">
+
+        <div>
+
+          <h3>
+            {{ isEditMode
+              ? 'Edit Asset Assignment'
+              : 'New Asset Assignment' }}
+          </h3>
+
+          <p>
+            {{ isEditMode
+              ? 'Update employee and assigned assets'
+              : 'Create a new employee asset assignment' }}
+          </p>
+
+        </div>
+
+        <button type="button"
+                class="modal-close"
+                (click)="closeForm()">
+          ×
+        </button>
+
+      </div>
+
+      <!-- MODAL BODY -->
+      <div class="modal-body">
+
+        <!-- FORM ROW ONE -->
+        <div class="form-grid">
+
+          <!-- ASSIGNMENT NUMBER -->
+          <div class="form-group">
+
+            <label>Assignment No.</label>
+
+            <input type="text"
+                   [value]="isEditMode
+                     ? (editingAssignmentNo || 'Existing assignment')
+                     : '(Auto generated)'"
+                   readonly
+                   class="readonly-input">
+
+          </div>
+
+          <!-- ASSIGNMENT DATE -->
+          <div class="form-group">
+
+            <label>Assignment Date <span>*</span></label>
+
+            <input type="date"
+                   [(ngModel)]="assignmentDate"
+                   name="assignmentDate"
+                   required>
+
+          </div>
+
+          <!-- EMPLOYEE -->
+          <div class="form-group">
+
+            <label>Employee <span>*</span></label>
+
+            <select [(ngModel)]="employeeId"
+                    name="employeeId"
+                    (ngModelChange)="onEmployeeChange()"
+                    [disabled]="loadingEmployees">
+
+              <option [ngValue]="null">
+                {{ loadingEmployees
+                  ? 'Loading employees...'
+                  : 'Select Employee' }}
+              </option>
+
+              <option *ngFor="let employee of employees"
+                      [ngValue]="employee.Employee_Id">
+
+                {{ employee.Employee_Code }} -
+                {{ employee.Employee_Name }}
+
+              </option>
+
+            </select>
+
+            <small *ngIf="loadingEmployees">
+              Loading employees...
+            </small>
+
+            <small *ngIf="!loadingEmployees && employees.length === 0">
+              No employees available.
+            </small>
+
+          </div>
+
+        </div>
+
+        <!-- FORM ROW TWO -->
+        <div class="form-grid second-form-row">
+
+          <!-- DEPARTMENT -->
+          <div class="form-group">
+
+            <label>Department</label>
+
+            <input type="text"
+                   [value]="department"
+                   placeholder="Auto from employee"
+                   readonly
+                   class="readonly-input">
+
+          </div>
+
+          <!-- ASSIGNED BY -->
+          <div class="form-group">
+
+            <label>Assigned By <span>*</span></label>
+
+            <input type="text"
+                   [(ngModel)]="assignedBy"
+                   name="assignedBy"
+                   placeholder="Enter assigned by"
+                   required>
+
+          </div>
+
+          <div class="form-group"></div>
+
+        </div>
+
+        <!-- ASSET SELECTION -->
+        <div class="asset-section">
+
+          <div class="section-heading">
+
+            <div>
+              <h4>Select Assets <span>*</span></h4>
+              <p>Search and select multiple available assets</p>
+            </div>
+
+            <span class="selected-count">
+              {{ selectedAssets.length }} Selected
+            </span>
+
+          </div>
+
+          <!-- ASSET SEARCH -->
+          <div class="asset-search">
+
+            <span>⌕</span>
+
+            <input type="text"
+                   [(ngModel)]="assetSearchText"
+                   name="assetSearch"
+                   placeholder="Search asset by name, ID, brand or category...">
+
+            <button type="button"
+                    *ngIf="assetSearchText"
+                    (click)="assetSearchText = ''">
+              ×
+            </button>
+
+          </div>
+
+          <!-- ASSET LOADING -->
+          <div class="asset-loading" *ngIf="loadingAssets">
+            Loading available assets...
+          </div>
+
+          <!-- ASSET CARDS -->
+          <div class="asset-grid" *ngIf="!loadingAssets">
+
+            <div class="asset-card"
+                 *ngFor="let asset of filteredAssets"
+                 [class.selected]="isAssetSelected(asset.Asset_Id)"
+                 (click)="toggleAsset(asset)">
+
+              <div class="asset-card-image">
+
+                <img [src]="resolveImageUrl(asset.Asset_Image)"
+                     [alt]="asset.Asset_Name">
+
+                <span class="asset-check">
+                  {{ isAssetSelected(asset.Asset_Id) ? '✓' : '+' }}
+                </span>
+
+              </div>
+
+              <div class="asset-card-content">
+
+                <strong>{{ asset.Asset_Name }}</strong>
+
+                <small>{{ asset.Asset_Id }}</small>
+
+                <div class="asset-card-footer">
+                  <span>{{ asset.Brand }}</span>
+                  <span>{{ asset.Status }}</span>
+                </div>
+
+              </div>
+
+            </div>
+
+            <div class="no-assets" *ngIf="filteredAssets.length === 0">
+              No available assets found.
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- SELECTED ASSETS -->
+        <div class="selected-section"
+             *ngIf="selectedAssets.length > 0">
+
+          <div class="section-heading">
+
+            <div>
+              <h4>Selected Assets & Conditions</h4>
+              <p>Select a separate condition for each asset</p>
+            </div>
+
+          </div>
+
+          <div class="selected-assets-list">
+
+            <div class="selected-asset-row"
+                 *ngFor="let selected of selectedAssets">
+
+              <div class="selected-asset-info">
+
+                <img
+                  [src]="resolveImageUrl(getAsset(selected.assetId)?.Asset_Image ?? null)"
+                  alt="Asset">
+
+                <div>
+
+                  <strong>
+                    {{ getAsset(selected.assetId)?.Asset_Name }}
+                  </strong>
+
+                  <small>{{ selected.assetId }}</small>
+
+                </div>
+
+              </div>
+
+              <div class="condition-field">
+
+                <label>Condition</label>
+
+                <select [(ngModel)]="selected.condition"
+                        [name]="'condition_' + selected.assetId">
+
+                  <option value="New">New</option>
+                  <option value="Good">Good</option>
+                  <option value="Fair">Fair</option>
+                  <option value="Poor">Poor</option>
+
+                </select>
+
+              </div>
+
+              <button type="button"
+                      class="remove-asset"
+                      title="Remove asset"
+                      (click)="removeAsset(selected.assetId)">
+                ×
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- REMARKS -->
+        <div class="form-group remarks-group">
+
+          <label>Remarks</label>
+
+          <textarea [(ngModel)]="remarks"
+                    name="remarks"
+                    rows="3"
+                    maxlength="2000"
+                    placeholder="Enter remarks here..."></textarea>
+
+        </div>
+
+      </div>
+
+      <!-- MODAL FOOTER -->
+      <div class="modal-footer">
+
+        <button type="button"
+                class="cancel-button"
+                [disabled]="isSaving"
+                (click)="closeForm()">
+          Cancel
+        </button>
+
+        <button type="button"
+                class="save-button"
+                [disabled]="isSaving || loadingEmployees || loadingAssets"
+                (click)="saveAssignment()">
+
+          <span *ngIf="isSaving" class="spinner"></span>
+
+          {{ isSaving
+            ? 'Saving...'
+            : (isEditMode
+                ? 'Update Assignment'
+                : 'Save Assignment') }}
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+</div>

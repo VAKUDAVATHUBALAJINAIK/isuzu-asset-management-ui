@@ -1,15 +1,37 @@
 <div class="dashboard-layout">
 
   <!-- SIDEBAR -->
-  <app-sidebar></app-sidebar>
+  <app-sidebar
+    [mobileOpen]="isMobileMenuOpen"
+    (closeMobileMenu)="closeMobileMenu()"
+  ></app-sidebar>
 
+  <!-- MOBILE BACKDROP -->
+  <div
+    class="mobile-sidebar-backdrop"
+    *ngIf="isMobileMenuOpen"
+    (click)="closeMobileMenu()"
+    aria-hidden="true"
+  ></div>
 
   <!-- MAIN CONTENT -->
   <main class="dashboard-content">
 
+    <!-- MOBILE MENU BUTTON -->
+    <button
+      type="button"
+      class="mobile-menu-toggle"
+      (click)="toggleMobileMenu()"
+      [attr.aria-expanded]="isMobileMenuOpen"
+      aria-label="Toggle navigation menu"
+    >
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
     <!-- HEADER -->
     <app-header></app-header>
-
 
     <!-- DASHBOARD CONTENT -->
     <section class="dashboard-body">
@@ -17,15 +39,15 @@
       <!-- SUMMARY -->
       <app-summary-cards></app-summary-cards>
 
-
       <!-- QUICK ACTIONS -->
       <app-quick-actions></app-quick-actions>
 
-
       <!-- CHARTS -->
       <app-charts></app-charts>
-     <!--Recent-Assets-->
-     <app-recent-assets></app-recent-assets>
+
+      <!-- RECENT ASSETS -->
+      <app-recent-assets></app-recent-assets>
+
     </section>
 
   </main>

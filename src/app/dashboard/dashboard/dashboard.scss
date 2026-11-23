@@ -2,36 +2,102 @@
    DASHBOARD MAIN LAYOUT
    ===================================================== */
 
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
 .dashboard-layout {
   display: flex;
   width: 100%;
   min-height: 100vh;
-  overflow-x: hidden;
+
+  overflow-x: clip;
+
   background: #f8f8f4;
+  box-sizing: border-box;
 }
 
-
 /* =====================================================
-   SIDEBAR
+   SIDEBAR SPACE
    ===================================================== */
 
 app-sidebar {
-  flex: 0 0 250px;
-  width: 250px;
-}
+  display: block;
 
+  flex: 0 0 228px;
+  width: 228px;
+  min-width: 0;
+}
 
 /* =====================================================
    MAIN DASHBOARD
    ===================================================== */
 
 .dashboard-content {
-  flex: 1;
+  position: relative;
+
+  flex: 1 1 auto;
   min-width: 0;
-  width: calc(100% - 250px);
-  overflow-x: hidden;
+
+  width: calc(100% - 228px);
+  max-width: 100%;
+
+  overflow-x: clip;
+  box-sizing: border-box;
 }
 
+/* =====================================================
+   MOBILE MENU BUTTON
+   ===================================================== */
+
+.mobile-menu-toggle {
+  display: none;
+
+  width: 42px;
+  height: 40px;
+
+  padding: 9px;
+
+  border: 1px solid #dce3e8;
+  border-radius: 8px;
+
+  background: #ffffff;
+  cursor: pointer;
+
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.mobile-menu-toggle:hover {
+  background: #f0f5f9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.mobile-menu-toggle span {
+  display: block;
+
+  width: 21px;
+  height: 2px;
+
+  border-radius: 2px;
+  background: #172b3a;
+}
+
+/* =====================================================
+   MOBILE SIDEBAR BACKDROP
+   ===================================================== */
+
+.mobile-sidebar-backdrop {
+  display: none;
+}
 
 /* =====================================================
    DASHBOARD BODY
@@ -41,13 +107,12 @@ app-sidebar {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  box-sizing: border-box;
 
   padding: 20px 24px 40px;
 
-  overflow-x: hidden;
+  box-sizing: border-box;
+  overflow-x: clip;
 }
-
 
 /* =====================================================
    CHILD COMPONENTS
@@ -55,77 +120,195 @@ app-sidebar {
 
 app-summary-cards,
 app-quick-actions,
-app-charts {
+app-charts,
+app-recent-assets {
   display: block;
+
   width: 100%;
   max-width: 100%;
   min-width: 0;
+
   box-sizing: border-box;
 }
-
 
 /* =====================================================
    SPACING
    ===================================================== */
 
-app-summary-cards {
-  margin-bottom: 20px;
-}
-
-app-quick-actions {
-  margin-bottom: 20px;
-}
-
+app-summary-cards,
+app-quick-actions,
 app-charts {
   margin-bottom: 20px;
 }
 
+/* =====================================================
+   LARGE DESKTOP
+   ===================================================== */
+
+@media (min-width: 1200px) {
+  .dashboard-body {
+    padding: 20px 24px 40px;
+  }
+}
+
+/* =====================================================
+   LAPTOP
+   ===================================================== */
+
+@media (min-width: 992px) and (max-width: 1199px) {
+  app-sidebar {
+    flex-basis: 218px;
+    width: 218px;
+  }
+
+  .dashboard-content {
+    width: calc(100% - 218px);
+  }
+
+  .dashboard-body {
+    padding: 18px 20px 35px;
+  }
+}
 
 /* =====================================================
    TABLET
    ===================================================== */
 
-@media (max-width: 991px) {
-
+@media (min-width: 768px) and (max-width: 991px) {
   app-sidebar {
-    flex: 0 0 220px;
-    width: 220px;
+    flex-basis: 205px;
+    width: 205px;
   }
 
   .dashboard-content {
-    width: calc(100% - 220px);
+    width: calc(100% - 205px);
   }
 
   .dashboard-body {
-    padding: 18px;
+    padding: 16px;
   }
-
 }
-
 
 /* =====================================================
    MOBILE
    ===================================================== */
 
 @media (max-width: 767px) {
-
   .dashboard-layout {
     display: block;
+
+    width: 100%;
+    min-height: 100vh;
+
+    overflow-x: clip;
   }
 
   app-sidebar {
-    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+
     display: block;
+
+    width: 0;
+    height: 0;
+    flex: none;
+
+    z-index: 1001;
   }
 
   .dashboard-content {
-    width: 100%;
     display: block;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    overflow-x: clip;
+  }
+
+  .mobile-menu-toggle {
+    display: flex;
+    margin: 12px 12px 8px;
+  }
+
+  .mobile-sidebar-backdrop {
+    display: block;
+
+    position: fixed;
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.48);
+
+    z-index: 1000;
+
+    animation: backdropFadeIn 0.2s ease;
   }
 
   .dashboard-body {
     width: 100%;
-    padding: 15px;
+    max-width: 100%;
+
+    padding: 15px 12px 30px;
+
+    box-sizing: border-box;
   }
 
+  app-summary-cards,
+  app-quick-actions,
+  app-charts,
+  app-recent-assets {
+    width: 100%;
+    min-width: 0;
+  }
+
+  app-summary-cards,
+  app-quick-actions,
+  app-charts {
+    margin-bottom: 16px;
+  }
+}
+
+/* =====================================================
+   SMALL MOBILE
+   ===================================================== */
+
+@media (max-width: 400px) {
+  .dashboard-body {
+    padding: 12px 10px 25px;
+  }
+
+  .mobile-menu-toggle {
+    margin: 10px 10px 7px;
+  }
+}
+
+/* =====================================================
+   ANIMATION
+   ===================================================== */
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* =====================================================
+   ACCESSIBILITY
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-layout,
+  .dashboard-content,
+  .dashboard-body,
+  .mobile-menu-toggle,
+  .mobile-sidebar-backdrop {
+    scroll-behavior: auto;
+    animation: none;
+    transition: none;
+  }
 }

@@ -1,21 +1,17 @@
-
-<aside class="sidebar">
-
+<aside
+  class="sidebar"
+  [class.mobile-open]="mobileOpen"
+  aria-label="Main navigation"
+>
   <!-- SIDEBAR HEADER -->
   <div class="sidebar-header">
-
     <h2>ISUZU</h2>
-
     <p>Enterprise Asset Suite</p>
-
     <hr>
-
   </div>
-
 
   <!-- SIDEBAR MENU -->
   <nav class="sidebar-menu">
-
 
     <!-- DASHBOARD -->
     <a
@@ -23,21 +19,24 @@
       routerLink="/dashboard"
       routerLinkActive="active"
       [routerLinkActiveOptions]="{ exact: true }"
+      (click)="onNavigationSelected()"
     >
       <span>Dashboard</span>
     </a>
 
-
     <!-- ASSET -->
     <div class="menu-group">
 
-      <!-- Asset Main Menu -->
       <div
         class="menu-item asset-menu"
         [class.active]="isAssetMenuOpen"
         (click)="toggleAssetMenu()"
+        role="button"
+        tabindex="0"
+        [attr.aria-expanded]="isAssetMenuOpen"
+        (keydown.enter)="toggleAssetMenu()"
+        (keydown.space)="$event.preventDefault(); toggleAssetMenu()"
       >
-
         <span>Asset</span>
 
         <span
@@ -46,21 +45,18 @@
         >
           ›
         </span>
-
       </div>
-
 
       <!-- ASSET SUB MENU -->
       <div
         class="submenu"
         *ngIf="isAssetMenuOpen"
       >
-
         <a
           class="menu-item submenu-item"
           routerLink="/asset/entry"
           routerLinkActive="active"
-          (click)="debugAssetEntry()"
+          (click)="debugAssetEntry(); onNavigationSelected()"
         >
           <span>Asset Entry</span>
         </a>
@@ -69,6 +65,7 @@
           class="menu-item submenu-item"
           routerLink="/asset/assignment"
           routerLinkActive="active"
+          (click)="onNavigationSelected()"
         >
           <span>Asset Assignment</span>
         </a>
@@ -77,6 +74,7 @@
           class="menu-item submenu-item"
           routerLink="/asset/return"
           routerLinkActive="active"
+          (click)="onNavigationSelected()"
         >
           <span>Asset Return</span>
         </a>
@@ -85,6 +83,7 @@
           class="menu-item submenu-item"
           routerLink="/asset/transfer"
           routerLinkActive="active"
+          (click)="onNavigationSelected()"
         >
           <span>Asset Transfer</span>
         </a>
@@ -93,6 +92,7 @@
           class="menu-item submenu-item"
           routerLink="/asset/maintenance"
           routerLinkActive="active"
+          (click)="onNavigationSelected()"
         >
           <span>Asset Maintenance</span>
         </a>
@@ -101,66 +101,62 @@
           class="menu-item submenu-item"
           routerLink="/asset/disposal"
           routerLinkActive="active"
+          (click)="onNavigationSelected()"
         >
           <span>Asset Disposal</span>
         </a>
-
       </div>
-
     </div>
-
 
     <!-- EMPLOYEE -->
     <a
       class="menu-item"
       routerLink="/employee"
       routerLinkActive="active"
+      (click)="onNavigationSelected()"
     >
       <span>Employee</span>
     </a>
-
 
     <!-- VENDOR -->
     <a
       class="menu-item"
       routerLink="/vendor"
       routerLinkActive="active"
+      (click)="onNavigationSelected()"
     >
       <span>Vendor</span>
     </a>
-
 
     <!-- EXPENSE -->
     <a
       class="menu-item"
       routerLink="/expense"
       routerLinkActive="active"
+      (click)="onNavigationSelected()"
     >
       <span>Expense</span>
     </a>
-
 
     <!-- REPORTS -->
     <a
       class="menu-item"
       routerLink="/reports"
       routerLinkActive="active"
+      (click)="onNavigationSelected()"
     >
       <span>Reports</span>
     </a>
-
 
     <!-- SETTINGS -->
     <a
       class="menu-item"
       routerLink="/settings"
       routerLinkActive="active"
+      (click)="onNavigationSelected()"
     >
       <span>Settings</span>
     </a>
 
-
   </nav>
-
 </aside>
-

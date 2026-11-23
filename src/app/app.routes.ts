@@ -9,6 +9,7 @@ export const routes: Routes = [
         .then(m => m.Dashboard)
   },
 
+  // ASSET ENTRY
   {
     path: 'asset/entry',
     loadComponent: () =>
@@ -16,6 +17,15 @@ export const routes: Routes = [
         .then(m => m.AssetEntry)
   },
 
+  // ASSET ASSIGNMENT
+  {
+    path: 'asset/assignment',
+    loadComponent: () =>
+      import('./asset-submenus/asset-assignment/asset-assignment')
+        .then(m => m.AssetAssignment)
+  },
+
+  // EMPLOYEE
   {
     path: 'employee',
     loadComponent: () =>
