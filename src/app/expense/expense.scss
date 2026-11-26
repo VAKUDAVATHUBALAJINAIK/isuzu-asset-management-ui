@@ -1,0 +1,829 @@
+
+:host {
+  display: block;
+  width: 100%;
+  min-height: 100%;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #29291c;
+}
+
+// ==========================================
+// EXPENSE PAGE
+// ==========================================
+
+.expense-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 20px;
+  box-sizing: border-box;
+  background: #fffde0;
+}
+
+// ==========================================
+// PAGE HEADER
+// ==========================================
+
+.expense-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.back-button {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid #e1dfc5;
+  border-radius: 9px;
+  color: #29291c;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease,
+              transform 0.2s ease;
+
+  &:hover {
+    background: #29291c;
+    color: #ffffff;
+
+    .back-arrow {
+      transform: translateX(-3px);
+    }
+  }
+}
+
+.back-arrow {
+  font-size: 23px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.header-title {
+  h2 {
+    margin: 0 0 4px;
+    color: #29291c;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: #777766;
+    font-size: 13px;
+  }
+}
+
+// ==========================================
+// EXPENSE CONTAINER
+// ==========================================
+
+.expense-container {
+  width: 100%;
+  padding: 14px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #eeecd8;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.045);
+}
+
+// ==========================================
+// TOOLBAR
+// ==========================================
+
+.expense-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toolbar-right {
+  margin-left: auto;
+}
+
+// ==========================================
+// NEW BUTTON
+// ==========================================
+
+.new-button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #29291b;
+  color: #ffffff;
+  border: 1px solid #29291b;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    background: #41412d;
+    transform: translateY(-1px);
+  }
+}
+
+.plus-icon {
+  font-size: 19px;
+  line-height: 12px;
+  font-weight: 400;
+}
+
+// ==========================================
+// SEARCH BOX
+// ==========================================
+
+.search-box {
+  width: 230px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  box-sizing: border-box;
+  background: #fffbd2;
+  border: 1px solid #e9e5a9;
+  border-radius: 7px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus-within {
+    border-color: #aaa15a;
+    box-shadow: 0 0 0 2px rgba(170, 161, 90, 0.12);
+  }
+
+  input {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #333326;
+    font-size: 12px;
+
+    &::placeholder {
+      color: #898875;
+    }
+  }
+}
+
+.search-icon {
+  color: #555548;
+  font-size: 19px;
+  line-height: 1;
+  transform: rotate(-25deg);
+}
+
+// ==========================================
+// EXPORT BUTTONS
+// ==========================================
+
+.export-button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  background: #ffffff;
+  color: #39392e;
+  border: 1px solid #dedecf;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    background: #fffde9;
+    border-color: #bcb78d;
+  }
+}
+
+.export-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.pdf-icon {
+  color: #c0392b;
+}
+
+.excel-icon {
+  color: #218653;
+}
+
+// ==========================================
+// TABLE RESPONSIVE
+// ==========================================
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+// ==========================================
+// EXPENSE TABLE
+// ==========================================
+
+.expense-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 12px;
+
+  thead {
+    background: #29291b;
+    color: #ffffff;
+
+    th {
+      padding: 11px 12px;
+      text-align: left;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 700;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+
+      &:last-child {
+        text-align: center;
+        border-right: none;
+      }
+    }
+  }
+
+  tbody {
+    tr {
+      border-bottom: 1px solid #eeecd9;
+      transition: background 0.2s ease;
+
+      &:hover {
+        background: #fffde9;
+      }
+
+      td {
+        padding: 11px 12px;
+        color: #555548;
+        font-size: 12px;
+        border-right: 1px solid #eeecd9;
+        white-space: nowrap;
+
+        &:last-child {
+          border-right: none;
+        }
+      }
+    }
+  }
+}
+
+.expense-number {
+  color: #29291b !important;
+  font-weight: 600;
+}
+
+.amount-cell {
+  color: #29291b !important;
+  font-weight: 700;
+}
+
+// ==========================================
+// ACTION BUTTONS
+// ==========================================
+
+.action-buttons {
+  text-align: center;
+  white-space: nowrap;
+
+  button {
+    width: 28px;
+    height: 28px;
+    margin: 0 3px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+
+    &:hover {
+      transform: translateY(-1px);
+    }
+  }
+}
+
+.edit-button {
+  background: #fff0cf;
+  color: #b77908;
+
+  &:hover {
+    background: #ffdfa0;
+  }
+
+  span {
+    font-size: 17px;
+  }
+}
+
+.delete-button {
+  background: #ffe5ed;
+  color: #e11d59;
+
+  &:hover {
+    background: #ffcbd9;
+  }
+
+  span {
+    font-size: 17px;
+  }
+}
+
+// ==========================================
+// EMPTY STATE
+// ==========================================
+
+.empty-state {
+  padding: 38px 15px !important;
+  text-align: center !important;
+  color: #888878 !important;
+
+  .empty-icon {
+    margin-bottom: 8px;
+    font-size: 30px;
+    color: #aaa995;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+
+// ==========================================
+// TABLE FOOTER
+// ==========================================
+
+.table-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 5px 2px;
+  color: #777766;
+  font-size: 11px;
+}
+
+.total-expenses {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #555548;
+
+  strong {
+    color: #29291b;
+    font-weight: 700;
+  }
+}
+
+.total-divider {
+  color: #c4c2ad;
+}
+
+.pagination-section {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+
+  label {
+    white-space: nowrap;
+  }
+
+  select {
+    min-width: 52px;
+    padding: 5px 7px;
+    background: #fffbd2;
+    border: 1px solid #e1dca9;
+    border-radius: 5px;
+    outline: none;
+    color: #444433;
+    font-size: 11px;
+    cursor: pointer;
+  }
+}
+
+.pagination-info {
+  white-space: nowrap;
+}
+
+.footer-divider {
+  color: #ccccbb;
+}
+
+.pagination-button {
+  width: 27px;
+  height: 27px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #dedcc6;
+  border-radius: 5px;
+  color: #333326;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: #f4f0d4;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// ==========================================
+// MODAL OVERLAY
+// ==========================================
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: rgba(25, 25, 15, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+// ==========================================
+// EXPENSE MODAL
+// ==========================================
+
+.expense-modal {
+  width: 100%;
+  max-width: 690px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e6e2c5;
+  border-radius: 13px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.23);
+  animation: modalOpen 0.2s ease;
+}
+
+@keyframes modalOpen {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// ==========================================
+// MODAL HEADER
+// ==========================================
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  background: #29291b;
+  color: #ffffff;
+  border-radius: 12px 12px 0 0;
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.close-button {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #555546;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: #777765;
+  }
+}
+
+// ==========================================
+// MODAL BODY
+// ==========================================
+
+.modal-body {
+  padding: 20px;
+}
+
+.expense-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+// ==========================================
+// FORM GROUP
+// ==========================================
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  label {
+    margin-bottom: 6px;
+    color: #555548;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    background: #fffbd2;
+    border: 1px solid #e9e5a9;
+    border-radius: 6px;
+    outline: none;
+    color: #39392b;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:focus {
+      border-color: #aaa15a;
+      box-shadow: 0 0 0 2px rgba(170, 161, 90, 0.12);
+    }
+
+    &::placeholder {
+      color: #99977f;
+    }
+  }
+
+  input,
+  select {
+    height: 38px;
+  }
+
+  textarea {
+    min-height: 78px;
+    resize: vertical;
+  }
+}
+
+.readonly-input {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.required {
+  color: #d12d38;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+// ==========================================
+// MODAL FOOTER
+// ==========================================
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 20px;
+  background: #fffde9;
+  border-top: 1px solid #eeecd8;
+  border-radius: 0 0 12px 12px;
+}
+
+.cancel-button,
+.save-button {
+  min-width: 85px;
+  height: 36px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.cancel-button {
+  background: #ffffff;
+  color: #555548;
+  border: 1px solid #dedecf;
+
+  &:hover {
+    background: #f5f3e8;
+  }
+}
+
+.save-button {
+  background: #29291b;
+  color: #ffffff;
+  border: 1px solid #29291b;
+
+  &:hover:not(:disabled) {
+    background: #41412d;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.save-icon {
+  font-size: 14px;
+}
+
+// ==========================================
+// RESPONSIVE DESIGN
+// ==========================================
+
+@media (max-width: 900px) {
+  .expense-page {
+    padding: 16px;
+  }
+
+  .expense-toolbar {
+    align-items: flex-start;
+  }
+
+  .toolbar-left {
+    flex: 1;
+  }
+
+  .search-box {
+    width: 200px;
+  }
+
+  .table-footer {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .expense-page {
+    padding: 12px;
+  }
+
+  .expense-container {
+    padding: 11px;
+  }
+
+  .expense-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar-left,
+  .toolbar-right {
+    width: 100%;
+  }
+
+  .toolbar-left {
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    flex: 1;
+    width: auto;
+    min-width: 150px;
+  }
+
+  .toolbar-right {
+    justify-content: flex-end;
+  }
+
+  .table-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pagination-section {
+    justify-content: flex-start;
+    gap: 7px;
+  }
+
+  .expense-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full-width {
+    grid-column: auto;
+  }
+
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .expense-modal {
+    max-height: 94vh;
+  }
+
+  .modal-body {
+    padding: 15px;
+  }
+
+  .modal-header {
+    padding: 14px 15px;
+  }
+
+  .modal-footer {
+    padding: 12px 15px;
+  }
+}
+
+@media (max-width: 400px) {
+  .expense-page {
+    padding: 9px;
+  }
+
+  .expense-container {
+    padding: 9px;
+  }
+
+  .header-title h2 {
+    font-size: 19px;
+  }
+
+  .header-title p {
+    font-size: 11px;
+  }
+
+  .toolbar-right {
+    justify-content: stretch;
+  }
+
+  .export-button {
+    flex: 1;
+  }
+
+  .pagination-section {
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .pagination-info {
+    width: 100%;
+  }
+}

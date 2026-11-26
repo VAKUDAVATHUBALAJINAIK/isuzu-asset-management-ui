@@ -1,1 +1,557 @@
-<p>asset-transfer works!</p>
+
+<div class="transfer-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-heading">
+    <div class="heading-left">
+
+      <button
+        type="button"
+        class="back-button"
+        title="Back to Dashboard"
+        (click)="goBack()">
+        &#8592;
+      </button>
+
+      <div>
+        <h2>Asset Transfer</h2>
+        <p>Transfer assets between departments</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAIN TABLE CARD -->
+  <div class="transfer-card">
+
+    <!-- TOOLBAR -->
+    <div class="table-toolbar">
+
+      <div class="toolbar-left">
+
+        <button
+          type="button"
+          class="new-button"
+          (click)="openNewForm()">
+          <span>+</span> New
+        </button>
+
+        <div class="search-wrapper">
+          <span class="search-icon">&#128269;</span>
+
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search..."
+            [(ngModel)]="searchText"
+            (ngModelChange)="onSearchChange()">
+        </div>
+
+      </div>
+
+      <div class="toolbar-right">
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportPDF()">
+          <span>&#128196;</span> PDF
+        </button>
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportExcel()">
+          <span>&#128202;</span> Excel
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive">
+
+      <table class="transfer-table">
+
+        <thead>
+          <tr>
+            <th>TRANSFER NO.</th>
+            <th>DATE</th>
+            <th>ASSET</th>
+            <th>FROM DEPT</th>
+            <th>TO DEPT</th>
+            <th>FROM EMPLOYEE</th>
+            <th>TO EMPLOYEE</th>
+            <th>REASON</th>
+            <th>TRANSFERRED BY</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let item of paginatedTransfers">
+
+            <td class="transfer-number">
+              {{ item.transferNo }}
+            </td>
+
+            <td>
+              {{ formatDate(item.transferDate) }}
+            </td>
+
+            <td class="asset-column">
+              {{ item.assetName }} ({{ item.assetCode }})
+            </td>
+
+            <td>{{ item.fromDepartment }}</td>
+
+            <td>{{ item.toDepartment }}</td>
+
+            <td>{{ item.fromEmployee }}</td>
+
+            <td>{{ item.toEmployee }}</td>
+
+            <td>{{ item.reason }}</td>
+
+            <td>{{ item.transferredBy }}</td>
+
+            <td>
+              <div class="action-buttons">
+
+                <button
+                  type="button"
+                  class="edit-button"
+                  title="Edit"
+                  (click)="editTransfer(item)">
+                  &#9998;
+                </button>
+
+                <button
+                  type="button"
+                  class="delete-button"
+                  title="Delete"
+                  (click)="deleteTransfer(item)">
+                  &#128465;
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredTransfers.length === 0">
+            <td colspan="10" class="no-data">
+              No asset transfer records found.
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- TABLE FOOTER -->
+    <div class="table-footer">
+
+      <div class="total-count">
+        Total: {{ filteredTransfers.length }}
+      </div>
+
+      <div class="pagination-controls">
+
+        <span>
+          Showing {{ startEntry }}–{{ endEntry }}
+          of {{ filteredTransfers.length }} entries
+        </span>
+
+        <span class="footer-divider">|</span>
+
+        <label for="pageSize">Rows per page:</label>
+
+        <select
+          id="pageSize"
+          [(ngModel)]="pageSize"
+          (ngModelChange)="onPageSizeChange()">
+
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+
+        </select>
+
+        <button
+          type="button"
+          class="page-button"
+          title="Previous page"
+          [disabled]="pageNumber <= 1"
+          (click)="previousPage()">
+          &#8249;
+        </button>
+
+        <button
+          type="button"
+          class="page-button"
+          title="Next page"
+          [disabled]="pageNumber >= totalPages"
+          (click)="nextPage()">
+          &#8250;
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- ==========================================
+     NEW / EDIT ASSET TRANSFER MODAL
+     ========================================== -->
+
+<div
+  class="modal-overlay"
+  *ngIf="showForm">
+
+  <div
+    class="transfer-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="transferModalTitle">
+
+    <!-- MODAL HEADER -->
+    <div class="modal-header">
+
+      <h3 id="transferModalTitle">
+        {{ isEditMode ? 'Edit Asset Transfer' : 'New Asset Transfer' }}
+      </h3>
+
+      <button
+        type="button"
+        class="close-button"
+        title="Close"
+        (click)="closeForm()">
+        &times;
+      </button>
+
+    </div>
+
+    <!-- MODAL BODY -->
+    <div class="modal-body">
+
+      <form
+        #transferForm="ngForm"
+        (ngSubmit)="saveTransfer()">
+
+        <div class="form-grid">
+
+          <!-- TRANSFER NUMBER -->
+          <div class="form-group">
+            <label>Transfer No.</label>
+
+            <input
+              type="text"
+              value="(auto generated)"
+              readonly>
+          </div>
+
+          <!-- TRANSFER DATE -->
+          <div class="form-group">
+            <label>Transfer Date</label>
+
+            <input
+              type="date"
+              name="transferDate"
+              [(ngModel)]="form.transferDate"
+              required>
+          </div>
+
+          <!-- CURRENT EMPLOYEE -->
+          <div class="form-group">
+            <label>Current Employee <span>*</span></label>
+
+            <select
+              name="currentEmployeeId"
+              [(ngModel)]="form.currentEmployeeId"
+              (ngModelChange)="onCurrentEmployeeChange()"
+              required>
+
+              <option [ngValue]="0" disabled>
+                Select Current Employee
+              </option>
+
+              <option
+                *ngFor="let employee of employees"
+                [ngValue]="employee.id">
+
+                {{ employee.code }} — {{ employee.name }}
+
+              </option>
+
+            </select>
+          </div>
+
+          <!-- ASSET SEARCH -->
+          <div class="form-group full-width">
+            <label>Select Asset <span>*</span></label>
+
+            <input
+              type="text"
+              class="asset-search-input"
+              placeholder="Search assets by name, ID, brand or category..."
+              [(ngModel)]="assetSearchText"
+              name="assetSearchText"
+              [disabled]="!form.currentEmployeeId">
+          </div>
+
+          <!-- ASSET CARDS -->
+          <div class="asset-selection-panel full-width">
+
+            <div
+              class="asset-card"
+              *ngFor="let asset of filteredAssets"
+              [class.selected]="isAssetSelected(asset.id)"
+              (click)="toggleAsset(asset)"
+              role="button"
+              tabindex="0"
+              (keydown.enter)="toggleAsset(asset)">
+
+              <div class="asset-image">
+                <span *ngIf="asset.category === 'Laptop'">
+                  &#128187;
+                </span>
+
+                <span *ngIf="asset.category === 'Server'">
+                  &#128421;
+                </span>
+
+                <span *ngIf="asset.category === 'Headset'">
+                  &#127911;
+                </span>
+
+                <span *ngIf="asset.category === 'Projector'">
+                  &#128250;
+                </span>
+
+                <span
+                  *ngIf="
+                    asset.category !== 'Laptop' &&
+                    asset.category !== 'Server' &&
+                    asset.category !== 'Headset' &&
+                    asset.category !== 'Projector'
+                  ">
+                  &#128230;
+                </span>
+              </div>
+
+              <div class="asset-card-name">
+                {{ asset.name }}
+              </div>
+
+              <div class="asset-card-details">
+                {{ asset.assetId }}
+              </div>
+
+              <div class="asset-card-status">
+                {{ asset.status }}
+              </div>
+
+              <span
+                class="asset-check"
+                *ngIf="isAssetSelected(asset.id)">
+                &#10003;
+              </span>
+
+            </div>
+
+            <div
+              class="asset-empty"
+              *ngIf="form.currentEmployeeId && filteredAssets.length === 0">
+
+              No assigned assets found for this employee.
+
+            </div>
+
+            <div
+              class="asset-empty"
+              *ngIf="!form.currentEmployeeId">
+
+              Select a current employee to view their assigned assets.
+
+            </div>
+
+          </div>
+
+          <!-- ASSET DROPDOWN -->
+          <div class="form-group full-width">
+
+            <select
+              name="selectedAssetId"
+              [(ngModel)]="form.selectedAssetId"
+              (ngModelChange)="onAssetDropdownChange()"
+              [disabled]="!form.currentEmployeeId">
+
+              <option [ngValue]="0">
+                Search asset...
+              </option>
+
+              <option
+                *ngFor="let asset of employeeAssets"
+                [ngValue]="asset.id">
+
+                {{ asset.name }} ({{ asset.assetId }})
+
+              </option>
+
+            </select>
+
+            <small class="selected-count">
+              {{ selectedAssetIds.length }} asset(s) selected
+            </small>
+
+          </div>
+
+          <!-- NEW EMPLOYEE -->
+          <div class="form-group">
+            <label>New Employee <span>*</span></label>
+
+            <select
+              name="newEmployeeId"
+              [(ngModel)]="form.newEmployeeId"
+              (ngModelChange)="onNewEmployeeChange()"
+              required>
+
+              <option [ngValue]="0" disabled>
+                Select New Employee
+              </option>
+
+              <option
+                *ngFor="let employee of employees"
+                [ngValue]="employee.id"
+                [disabled]="employee.id === form.currentEmployeeId">
+
+                {{ employee.code }} — {{ employee.name }}
+
+              </option>
+
+            </select>
+          </div>
+
+          <!-- NEW DEPARTMENT -->
+          <div class="form-group">
+            <label>New Department</label>
+
+            <input
+              type="text"
+              name="newDepartment"
+              [(ngModel)]="form.newDepartment"
+              placeholder="Auto from employee"
+              readonly>
+          </div>
+
+          <!-- NEW LOCATION -->
+          <div class="form-group">
+            <label>New Location <span>*</span></label>
+
+            <select
+              name="newLocation"
+              [(ngModel)]="form.newLocation"
+              required>
+
+              <option value="" disabled>
+                Select Location
+              </option>
+
+              <option
+                *ngFor="let location of locations"
+                [value]="location">
+
+                {{ location }}
+
+              </option>
+
+            </select>
+          </div>
+
+          <!-- TRANSFER REASON -->
+          <div class="form-group">
+            <label>Transfer Reason <span>*</span></label>
+
+            <select
+              name="reason"
+              [(ngModel)]="form.reason"
+              required>
+
+              <option value="" disabled>
+                Select Reason
+              </option>
+
+              <option
+                *ngFor="let reason of transferReasons"
+                [value]="reason">
+
+                {{ reason }}
+
+              </option>
+
+            </select>
+          </div>
+
+          <!-- TRANSFERRED BY -->
+          <div class="form-group">
+            <label>Transferred By</label>
+
+            <input
+              type="text"
+              name="transferredBy"
+              [(ngModel)]="form.transferredBy"
+              readonly>
+          </div>
+
+          <!-- REMARKS -->
+          <div class="form-group full-width">
+            <label>Remarks</label>
+
+            <textarea
+              name="remarks"
+              [(ngModel)]="form.remarks"
+              rows="3"
+              placeholder="Enter remarks...">
+            </textarea>
+          </div>
+
+        </div>
+
+        <!-- MODAL FOOTER -->
+        <div class="modal-footer">
+
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="save-button"
+            [disabled]="!transferForm.valid">
+
+            {{ isEditMode ? 'Update' : 'Save' }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>

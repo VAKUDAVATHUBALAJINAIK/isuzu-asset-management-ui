@@ -2,6 +2,8 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+
+  // DASHBOARD
   {
     path: 'dashboard',
     loadComponent: () =>
@@ -25,6 +27,38 @@ export const routes: Routes = [
         .then(m => m.AssetAssignment)
   },
 
+  // ASSET RETURN
+  {
+    path: 'asset/return',
+    loadComponent: () =>
+      import('./asset-submenus/asset-return/asset-return')
+        .then(m => m.AssetReturn)
+  },
+
+  // ASSET TRANSFER
+  {
+    path: 'asset/transfer',
+    loadComponent: () =>
+      import('./asset-submenus/asset-transfer/asset-transfer')
+        .then(m => m.AssetTransfer)
+  },
+
+  // ASSET MAINTENANCE
+  {
+    path: 'asset/maintenance',
+    loadComponent: () =>
+      import('./asset-submenus/asset-maintenece/asset-maintenece')
+        .then(m => m.AssetMaintenece)
+  },
+
+  // ASSET DISPOSAL
+  {
+    path: 'asset/disposal',
+    loadComponent: () =>
+      import('./asset-submenus/asset-disposal/asset-disposal')
+        .then(m => m.AssetDisposal)
+  },
+
   // EMPLOYEE
   {
     path: 'employee',
@@ -33,14 +67,33 @@ export const routes: Routes = [
         .then(m => m.Employee)
   },
 
+  // VENDOR
+  {
+    path: 'vendor',
+    loadComponent: () =>
+      import('./vendor/vendor')
+        .then(m => m.Vendor)
+  },
+
+  // EXPENSE
+  {
+    path: 'expense',
+    loadComponent: () =>
+      import('./expense/expense')
+        .then(m => m.Expense)
+  },
+
+  // DEFAULT ROUTE
   {
     path: '',
     redirectTo: 'dashboard',
     pathMatch: 'full'
   },
 
+  // INVALID ROUTES
   {
     path: '**',
     redirectTo: 'dashboard'
   }
+
 ];

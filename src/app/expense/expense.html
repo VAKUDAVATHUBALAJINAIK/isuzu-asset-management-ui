@@ -1,0 +1,430 @@
+
+<div class="expense-page">
+
+  <!-- PAGE HEADER -->
+  <div class="expense-header">
+
+    <div class="header-left">
+
+      <button
+        type="button"
+        class="back-button"
+        title="Go Back"
+        aria-label="Go back"
+        (click)="goBack()">
+        <span class="back-arrow">&#8592;</span>
+      </button>
+
+      <div class="header-title">
+        <h2>Expense</h2>
+        <p>Track asset-related expenses</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- EXPENSE CONTAINER -->
+  <div class="expense-container">
+
+    <!-- TOOLBAR -->
+    <div class="expense-toolbar">
+
+      <div class="toolbar-left">
+
+        <button
+          type="button"
+          class="new-button"
+          (click)="openExpenseModal()">
+          <span class="plus-icon">+</span>
+          New
+        </button>
+
+        <div class="search-box">
+          <span class="search-icon">&#9906;</span>
+
+          <input
+            type="text"
+            placeholder="Search expenses..."
+            [(ngModel)]="searchText"
+            (input)="filterExpenses()">
+        </div>
+
+      </div>
+
+      <div class="toolbar-right">
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportPDF()">
+          <span class="export-icon pdf-icon">▤</span>
+          PDF
+        </button>
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportExcel()">
+          <span class="export-icon excel-icon">▣</span>
+          Excel
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- EXPENSE TABLE -->
+    <div class="table-responsive">
+
+      <table class="expense-table">
+
+        <thead>
+          <tr>
+            <th>EXPENSE NO.</th>
+            <th>DATE</th>
+            <th>CATEGORY</th>
+            <th>PAID TO</th>
+            <th>AMOUNT</th>
+            <th>MODE</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let expense of paginatedExpenses">
+
+            <td class="expense-number">
+              {{ expense.expenseNo }}
+            </td>
+
+            <td>{{ formatDate(expense.expenseDate) }}</td>
+
+            <td>{{ expense.category }}</td>
+
+            <td>{{ expense.paidTo }}</td>
+
+            <td class="amount-cell">
+              ₹{{ expense.amount | number:'1.0-2' }}
+            </td>
+
+            <td>{{ expense.mode }}</td>
+
+            <td class="action-buttons">
+
+              <button
+                type="button"
+                class="edit-button"
+                title="Edit Expense"
+                aria-label="Edit expense"
+                (click)="editExpense(expense)">
+                <span>&#9998;</span>
+              </button>
+
+              <button
+                type="button"
+                class="delete-button"
+                title="Delete Expense"
+                aria-label="Delete expense"
+                (click)="deleteExpense(expense.expenseNo)">
+                <span>&#128465;</span>
+              </button>
+
+            </td>
+
+          </tr>
+
+          <!-- EMPTY RECORDS -->
+          <tr *ngIf="filteredExpenses.length === 0">
+            <td colspan="7" class="empty-state">
+              <div class="empty-icon">▤</div>
+              <p>No expense records found</p>
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- TABLE FOOTER -->
+    <div class="table-footer">
+
+      <div class="total-expenses">
+
+        <span>Total: {{ totalExpenseCount }}</span>
+
+        <span class="total-divider">|</span>
+
+        <span>
+          Amount:
+          <strong>
+            ₹{{ totalAmount | number:'1.0-2' }}
+          </strong>
+        </span>
+
+      </div>
+
+      <div class="pagination-section">
+
+        <span class="pagination-info">
+          Showing {{ startEntry }}-{{ endEntry }}
+          of {{ totalExpenseCount }} entries
+        </span>
+
+        <span class="footer-divider">|</span>
+
+        <label for="expensePageSize">Rows per page:</label>
+
+        <select
+          id="expensePageSize"
+          [(ngModel)]="pageSize"
+          (ngModelChange)="changePageSize()">
+
+          <option
+            *ngFor="let size of pageSizeOptions"
+            [ngValue]="size">
+            {{ size }}
+          </option>
+
+        </select>
+
+        <button
+          type="button"
+          class="pagination-button"
+          title="Previous page"
+          aria-label="Previous page"
+          [disabled]="currentPage === 1"
+          (click)="previousPage()">
+          ‹
+        </button>
+
+        <button
+          type="button"
+          class="pagination-button"
+          title="Next page"
+          aria-label="Next page"
+          [disabled]="currentPage >= totalPages"
+          (click)="nextPage()">
+          ›
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- ==========================================
+     ADD / EDIT EXPENSE MODAL
+========================================== -->
+
+<div
+  class="modal-overlay"
+  *ngIf="isExpenseModalOpen"
+  (click)="closeExpenseModal()">
+
+  <div
+    class="expense-modal"
+    (click)="$event.stopPropagation()">
+
+    <!-- MODAL HEADER -->
+    <div class="modal-header">
+
+      <h3>
+        {{ isEditMode ? 'Edit Expense' : 'New Expense' }}
+      </h3>
+
+      <button
+        type="button"
+        class="close-button"
+        title="Close"
+        aria-label="Close modal"
+        (click)="closeExpenseModal()">
+        ×
+      </button>
+
+    </div>
+
+    <!-- MODAL FORM -->
+    <form
+      #expenseNgForm="ngForm"
+      (ngSubmit)="saveExpense()">
+
+      <div class="modal-body">
+
+        <div class="expense-form-grid">
+
+          <!-- EXPENSE NUMBER -->
+          <div class="form-group">
+
+            <label for="expenseNo">
+              Expense No.
+            </label>
+
+            <input
+              type="text"
+              id="expenseNo"
+              name="expenseNo"
+              class="readonly-input"
+              [(ngModel)]="expenseForm.expenseNo"
+              placeholder="Auto generated"
+              readonly>
+
+          </div>
+
+          <!-- EXPENSE DATE -->
+          <div class="form-group">
+
+            <label for="expenseDate">
+              Expense Date <span class="required">*</span>
+            </label>
+
+            <input
+              type="date"
+              id="expenseDate"
+              name="expenseDate"
+              [(ngModel)]="expenseForm.expenseDate"
+              required>
+
+          </div>
+
+          <!-- CATEGORY -->
+          <div class="form-group">
+
+            <label for="category">
+              Category <span class="required">*</span>
+            </label>
+
+            <select
+              id="category"
+              name="category"
+              [(ngModel)]="expenseForm.category"
+              required>
+
+              <option value="" disabled>
+                Select Category
+              </option>
+
+              <option
+                *ngFor="let category of categories"
+                [value]="category">
+                {{ category }}
+              </option>
+
+            </select>
+
+          </div>
+
+          <!-- PAID TO -->
+          <div class="form-group">
+
+            <label for="paidTo">
+              Paid To <span class="required">*</span>
+            </label>
+
+            <input
+              type="text"
+              id="paidTo"
+              name="paidTo"
+              [(ngModel)]="expenseForm.paidTo"
+              placeholder="Enter paid to"
+              maxlength="100"
+              required>
+
+          </div>
+
+          <!-- AMOUNT -->
+          <div class="form-group">
+
+            <label for="amount">
+              Amount <span class="required">*</span>
+            </label>
+
+            <input
+              type="number"
+              id="amount"
+              name="amount"
+              [(ngModel)]="expenseForm.amount"
+              placeholder="Enter amount"
+              min="0.01"
+              step="0.01"
+              required>
+
+          </div>
+
+          <!-- PAYMENT MODE -->
+          <div class="form-group">
+
+            <label for="mode">
+              Payment Mode <span class="required">*</span>
+            </label>
+
+            <select
+              id="mode"
+              name="mode"
+              [(ngModel)]="expenseForm.mode"
+              required>
+
+              <option
+                *ngFor="let mode of paymentModes"
+                [value]="mode">
+                {{ mode }}
+              </option>
+
+            </select>
+
+          </div>
+
+          <!-- REMARKS -->
+          <div class="form-group full-width">
+
+            <label for="remarks">
+              Remarks
+            </label>
+
+            <textarea
+              id="remarks"
+              name="remarks"
+              [(ngModel)]="expenseForm.remarks"
+              rows="3"
+              maxlength="500"
+              placeholder="Enter remarks">
+            </textarea>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- MODAL FOOTER -->
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeExpenseModal()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="save-button"
+          [disabled]="expenseNgForm.invalid">
+          <span class="save-icon">▣</span>
+          {{ isEditMode ? 'Update' : 'Save' }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

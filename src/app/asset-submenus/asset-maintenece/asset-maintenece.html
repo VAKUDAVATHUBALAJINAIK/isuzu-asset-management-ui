@@ -1,1 +1,457 @@
-<p>asset-maintenece works!</p>
+
+<div class="maintenance-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-heading">
+    <div class="heading-left">
+      <button
+        type="button"
+        class="back-button"
+        title="Go back"
+        (click)="goBack()">
+        ←
+      </button>
+
+      <div>
+        <h2>Asset Maintenance</h2>
+        <p>Track servicing and repairs</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="maintenance-container">
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+
+      <div class="toolbar-left">
+        <button
+          type="button"
+          class="new-button"
+          (click)="openNewForm()">
+          <span class="plus-icon">+</span>
+          New
+        </button>
+
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+
+          <input
+            type="text"
+            placeholder="Search..."
+            [(ngModel)]="searchText"
+            (ngModelChange)="onSearchChange()">
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportPDF()">
+          <span>▤</span> PDF
+        </button>
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportExcel()">
+          <span>▦</span> Excel
+        </button>
+      </div>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrapper">
+      <table class="maintenance-table">
+
+        <thead>
+          <tr>
+            <th>MAINT. NO.</th>
+            <th>DATE</th>
+            <th>ASSET</th>
+            <th>VENDOR</th>
+            <th>TYPE</th>
+            <th>COST</th>
+            <th>NEXT SERVICE</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr
+            *ngFor="let record of paginatedRecords; trackBy: trackByRecordId">
+
+            <td class="maintenance-number">
+              {{ record.maintenanceNo }}
+            </td>
+
+            <td>
+              {{ formatDate(record.date) }}
+            </td>
+
+            <td class="asset-column">
+              <strong>{{ record.assetName }}</strong>
+              <small>{{ record.assetId }}</small>
+            </td>
+
+            <td>
+              {{ record.vendorId }}
+            </td>
+
+            <td>
+              {{ record.type }}
+            </td>
+
+            <td class="cost-column">
+              {{ record.cost | currency:'INR':'symbol':'1.0-0' }}
+            </td>
+
+            <td>
+              {{ formatDate(record.nextServiceDate) }}
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="{
+                  'status-open': record.status === 'Open',
+                  'status-progress': record.status === 'In Progress',
+                  'status-completed': record.status === 'Completed'
+                }">
+                {{ record.status }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+                <button
+                  type="button"
+                  class="action-button edit-button"
+                  title="Edit"
+                  (click)="editMaintenance(record)">
+                  ✎
+                </button>
+
+                <button
+                  type="button"
+                  class="action-button delete-button"
+                  title="Delete"
+                  (click)="deleteMaintenance(record)">
+                  ▣
+                </button>
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="paginatedRecords.length === 0">
+            <td colspan="9" class="no-data">
+              No maintenance records found.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TABLE FOOTER -->
+    <div class="table-footer">
+
+      <div class="total-info">
+        <span>
+          Total: {{ maintenanceRecords.length }}
+        </span>
+
+        <span class="footer-separator">·</span>
+
+        <span>
+          Cost:
+          <strong>
+            {{ totalCost | currency:'INR':'symbol':'1.0-0' }}
+          </strong>
+        </span>
+      </div>
+
+      <div class="pagination-area">
+
+        <span class="showing-text">
+          Showing {{ startEntry }}-{{ endEntry }}
+          of {{ filteredRecords.length }} entries
+        </span>
+
+        <span class="footer-separator">|</span>
+
+        <label for="pageSize">Rows per page:</label>
+
+        <select
+          id="pageSize"
+          [(ngModel)]="pageSize"
+          (change)="onPageSizeChange()">
+
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+
+        </select>
+
+        <div class="page-controls">
+          <button
+            type="button"
+            [disabled]="pageNumber === 1"
+            (click)="previousPage()">
+            ‹
+          </button>
+
+          <span>{{ pageNumber }} / {{ totalPages }}</span>
+
+          <button
+            type="button"
+            [disabled]="pageNumber === totalPages"
+            (click)="nextPage()">
+            ›
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ==========================================
+     NEW / EDIT MAINTENANCE MODAL
+     ========================================== -->
+
+<div
+  class="modal-overlay"
+  *ngIf="showForm"
+  (click)="closeForm()">
+
+  <div
+    class="maintenance-modal"
+    (click)="$event.stopPropagation()">
+
+    <!-- MODAL HEADER -->
+    <div class="modal-header">
+      <h3>
+        {{ isEditMode ? 'Edit Asset Maintenance' : 'New Asset Maintenance' }}
+      </h3>
+
+      <button
+        type="button"
+        class="modal-close"
+        title="Close"
+        (click)="closeForm()">
+        ×
+      </button>
+    </div>
+
+    <!-- MODAL BODY -->
+    <div class="modal-body">
+
+      <!-- MAINTENANCE NUMBER AND DATE -->
+      <div class="form-grid two-columns">
+
+        <div class="form-group">
+          <label>Maintenance No.</label>
+
+          <input
+            type="text"
+            [(ngModel)]="form.maintenanceNo"
+            readonly
+            placeholder="(auto generated)">
+        </div>
+
+        <div class="form-group">
+          <label>Date</label>
+
+          <input
+            type="date"
+            [(ngModel)]="form.date">
+        </div>
+
+      </div>
+
+
+      <!-- ASSET SEARCH -->
+      <div class="form-group asset-selection-group">
+
+        <label>Select Asset <span class="required">*</span></label>
+
+        <div class="asset-search-box">
+          <span class="search-icon">⌕</span>
+
+          <input
+            type="text"
+            placeholder="Search assets by name, ID, brand or category..."
+            [(ngModel)]="assetSearchText">
+        </div>
+
+      </div>
+
+
+      <!-- ASSET CARDS -->
+      <div class="asset-card-container">
+
+        <button
+          type="button"
+          class="asset-card"
+          *ngFor="let asset of filteredAssets"
+          [class.selected]="isAssetSelected(asset)"
+          (click)="selectAsset(asset)">
+
+          <div class="asset-image">
+            <img
+              [src]="asset.image"
+              [alt]="asset.name"
+              (error)="$any($event.target).style.display='none'">
+
+            <span
+              class="selected-check"
+              *ngIf="isAssetSelected(asset)">
+              ✓
+            </span>
+          </div>
+
+          <div class="asset-card-details">
+            <strong [title]="asset.name">
+              {{ asset.name }}
+            </strong>
+
+            <div class="asset-card-bottom">
+              <small>{{ asset.assetId }}</small>
+              <small>{{ asset.condition }}</small>
+            </div>
+          </div>
+
+        </button>
+
+        <div
+          class="asset-empty"
+          *ngIf="filteredAssets.length === 0">
+          No assets found.
+        </div>
+
+      </div>
+
+
+      <!-- SELECTED ASSET DROPDOWN -->
+      <div class="form-group selected-asset-group">
+
+        <label>Search asset...</label>
+
+        <select
+          [ngModel]="form.assetId"
+          (ngModelChange)="onAssetDropdownChange($event)">
+
+          <option value="">Select an asset</option>
+
+          <option
+            *ngFor="let asset of assets"
+            [value]="asset.assetId">
+            {{ asset.name }} ({{ asset.assetId }})
+          </option>
+
+        </select>
+
+      </div>
+
+
+      <!-- VENDOR / TYPE / COST -->
+      <div class="form-grid three-columns">
+
+        <div class="form-group">
+          <label>Vendor</label>
+
+          <select [(ngModel)]="form.vendorId">
+            <option value="">—</option>
+
+            <option
+              *ngFor="let vendor of vendors"
+              [value]="vendor.id">
+              {{ vendor.id }} - {{ vendor.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Maintenance Type</label>
+
+          <select [(ngModel)]="form.type">
+            <option
+              *ngFor="let type of maintenanceTypes"
+              [value]="type">
+              {{ type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Cost</label>
+
+          <input
+            type="number"
+            min="0"
+            [(ngModel)]="form.cost"
+            placeholder="0">
+        </div>
+
+      </div>
+
+
+      <!-- NEXT SERVICE DATE / STATUS -->
+      <div class="form-grid two-columns">
+
+        <div class="form-group">
+          <label>Next Service Date</label>
+
+          <input
+            type="date"
+            [(ngModel)]="form.nextServiceDate">
+        </div>
+
+        <div class="form-group">
+          <label>Maintenance Status</label>
+
+          <select [(ngModel)]="form.status">
+            <option
+              *ngFor="let status of maintenanceStatuses"
+              [value]="status">
+              {{ status }}
+            </option>
+          </select>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- MODAL FOOTER -->
+    <div class="modal-footer">
+
+      <button
+        type="button"
+        class="cancel-button"
+        (click)="closeForm()">
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="save-button"
+        (click)="saveMaintenance()">
+        {{ isEditMode ? 'Update Maintenance' : 'Save Maintenance' }}
+      </button>
+
+    </div>
+
+  </div>
+</div>

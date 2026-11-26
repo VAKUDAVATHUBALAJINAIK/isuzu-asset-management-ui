@@ -1,1 +1,403 @@
-<p>asset-return works!</p>
+
+<div class="return-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-heading">
+
+    <button
+      type="button"
+      class="back-button"
+      title="Back to Dashboard"
+      (click)="goBack()">
+      <span>←</span>
+    </button>
+
+    <div class="heading-text">
+      <h2>Asset Return</h2>
+      <p>Process asset returns</p>
+    </div>
+
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="return-card">
+
+    <!-- TOOLBAR -->
+    <div class="table-toolbar">
+
+      <div class="toolbar-left">
+
+        <button
+          type="button"
+          class="new-button"
+          (click)="openNewForm()">
+          <span class="plus-icon">+</span>
+          New
+        </button>
+
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+
+          <input
+            type="text"
+            placeholder="Search..."
+            [(ngModel)]="searchText"
+            (ngModelChange)="onSearchChange()">
+        </div>
+
+      </div>
+
+      <div class="toolbar-right">
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportPDF()">
+          <span>▤</span> PDF
+        </button>
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportExcel()">
+          <span>📊</span> Excel
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive">
+
+      <table class="return-table">
+
+        <thead>
+          <tr>
+            <th>RETURN NO.</th>
+            <th>DATE</th>
+            <th>EMPLOYEE</th>
+            <th>ASSET</th>
+            <th>CONDITION</th>
+            <th>DAMAGE</th>
+            <th class="action-column">ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          @for (item of paginatedReturns; track item.id) {
+            <tr>
+
+              <td class="return-number">
+                {{ item.returnNo }}
+              </td>
+
+              <td>
+                {{ formatDate(item.returnDate) }}
+              </td>
+
+              <td>
+                {{ item.employeeName }}
+              </td>
+
+              <td class="asset-name">
+                {{ item.assetName }}
+              </td>
+
+              <td>
+                <span
+                  class="condition-badge"
+                  [class.good]="item.condition === 'Good'"
+                  [class.fair]="item.condition === 'Fair'"
+                  [class.poor]="item.condition === 'Poor'">
+                  {{ item.condition }}
+                </span>
+              </td>
+
+              <td>
+                <span
+                  class="damage-badge"
+                  [class.damaged]="item.damageStatus === 'Damaged'">
+                  {{ item.damageStatus }}
+                </span>
+              </td>
+
+              <td class="action-buttons">
+
+                <button
+                  type="button"
+                  class="edit-button"
+                  title="Edit"
+                  (click)="editReturn(item)">
+                  ✎
+                </button>
+
+                <button
+                  type="button"
+                  class="delete-button"
+                  title="Delete"
+                  (click)="deleteReturn(item)">
+                  ♜
+                </button>
+
+              </td>
+
+            </tr>
+          }
+
+          @if (paginatedReturns.length === 0) {
+            <tr>
+              <td colspan="7" class="empty-message">
+                <div class="empty-icon">📂</div>
+                <strong>No asset returns found</strong>
+                <p>Try changing your search or add a new return.</p>
+              </td>
+            </tr>
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- TABLE FOOTER -->
+    <div class="table-footer">
+
+      <div class="total-records">
+        Total: {{ totalRecords }}
+      </div>
+
+      <div class="pagination-info">
+
+        <span class="showing-text">
+          Showing {{ startRecord }}–{{ endRecord }} of
+          {{ totalRecords }} entries
+        </span>
+
+        <span class="footer-divider"></span>
+
+        <label for="pageSize">
+          Rows per page:
+        </label>
+
+        <select
+          id="pageSize"
+          [ngModel]="pageSize"
+          (ngModelChange)="changePageSize($event)">
+
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+
+        </select>
+
+        <div class="page-navigation">
+
+          <button
+            type="button"
+            title="Previous page"
+            [disabled]="currentPage === 1"
+            (click)="previousPage()">
+            ‹
+          </button>
+
+          <button
+            type="button"
+            title="Next page"
+            [disabled]="currentPage >= totalPages"
+            (click)="nextPage()">
+            ›
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- ==========================================
+     NEW / EDIT ASSET RETURN MODAL
+=========================================== -->
+
+@if (showForm) {
+
+  <div
+    class="modal-overlay"
+    (click)="closeForm()">
+
+    <div
+      class="return-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="returnModalTitle"
+      (click)="$event.stopPropagation()">
+
+      <!-- MODAL HEADER -->
+      <div class="modal-header">
+
+        <h3 id="returnModalTitle">
+          {{ isEditMode ? 'Edit Asset Return' : 'New Asset Return' }}
+        </h3>
+
+        <button
+          type="button"
+          class="close-button"
+          title="Close"
+          (click)="closeForm()">
+          ×
+        </button>
+
+      </div>
+
+      <!-- MODAL BODY -->
+      <div class="modal-body">
+
+        <!-- FIRST ROW -->
+        <div class="form-grid three-columns">
+
+          <div class="form-group">
+            <label>Return No.</label>
+
+            <input
+              type="text"
+              [(ngModel)]="form.returnNo"
+              readonly
+              class="readonly-input">
+          </div>
+
+          <div class="form-group">
+            <label>Return Date <span>*</span></label>
+
+            <input
+              type="date"
+              [(ngModel)]="form.returnDate"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label>Employee <span>*</span></label>
+
+            <select
+              [(ngModel)]="form.employeeId"
+              (ngModelChange)="onEmployeeChange()"
+              required>
+
+              <option [ngValue]="null">Select Employee</option>
+
+              @for (employee of employees; track employee.id) {
+                <option [ngValue]="employee.id">
+                  {{ employee.code }} — {{ employee.name }}
+                </option>
+              }
+
+            </select>
+          </div>
+
+        </div>
+
+        <!-- ASSET SELECTION -->
+        <div class="form-group asset-selection">
+
+          <label>Select Asset <span>*</span></label>
+
+          <select
+            [(ngModel)]="form.assetId"
+            [disabled]="!form.employeeId"
+            required>
+
+            <option [ngValue]="null">
+              {{ form.employeeId ? 'Select Assigned Asset' : 'Select Employee First' }}
+            </option>
+
+            @for (asset of employeeAssets; track asset.id) {
+              <option [ngValue]="asset.id">
+                {{ asset.assetCode }} — {{ asset.name }}
+              </option>
+            }
+
+          </select>
+
+          @if (form.employeeId && employeeAssets.length === 0) {
+            <small class="field-hint">
+              No assigned assets available for this employee.
+            </small>
+          }
+
+        </div>
+
+        <!-- SECOND ROW -->
+        <div class="form-grid two-columns">
+
+          <div class="form-group">
+            <label>Return Condition</label>
+
+            <select [(ngModel)]="form.condition">
+
+              <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
+              <option value="Poor">Poor</option>
+
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Damage Status</label>
+
+            <select [(ngModel)]="form.damageStatus">
+
+              <option value="No Damage">No Damage</option>
+              <option value="Damaged">Damaged</option>
+
+            </select>
+          </div>
+
+        </div>
+
+        <!-- REMARKS -->
+        <div class="form-group remarks-group">
+
+          <label>Remarks</label>
+
+          <textarea
+            rows="3"
+            [(ngModel)]="form.remarks"
+            placeholder="Enter remarks...">
+          </textarea>
+
+        </div>
+
+      </div>
+
+      <!-- MODAL FOOTER -->
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeForm()">
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="save-button"
+          (click)="saveReturn()">
+          <span>▣</span>
+          {{ isEditMode ? 'Update' : 'Save' }}
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}

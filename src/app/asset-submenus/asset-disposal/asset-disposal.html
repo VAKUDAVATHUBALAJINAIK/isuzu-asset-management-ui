@@ -1,1 +1,440 @@
-<p>asset-disposal works!</p>
+
+<div class="disposal-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-heading">
+    <div class="heading-left">
+      <button type="button" class="back-button" (click)="goBack()" title="Go back">
+        ←
+      </button>
+
+      <div>
+        <h2>Asset Disposal</h2>
+        <p>Manage retired, damaged and obsolete assets</p>
+      </div>
+    </div>
+
+    <button type="button" class="new-button" (click)="openNewForm()">
+      <span>＋</span> New Disposal
+    </button>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-icon">▤</div>
+      <div>
+        <p>Total Disposal Records</p>
+        <h3>{{ records.length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon">₹</div>
+      <div>
+        <p>Total Disposal Value</p>
+        <h3>₹{{ totalDisposalValue | number:'1.0-2' }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon">◷</div>
+      <div>
+        <p>Pending Approvals</p>
+        <h3>{{ pendingCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon">✓</div>
+      <div>
+        <p>Completed Disposals</p>
+        <h3>{{ completedCount }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE SECTION -->
+  <section class="table-card">
+
+    <div class="table-toolbar">
+      <div class="table-title">
+        <h3>Disposal Records</h3>
+        <p>View and manage asset disposal details</p>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="search-box">
+          <span>⌕</span>
+          <input
+            type="text"
+            placeholder="Search disposal records..."
+            [(ngModel)]="searchText"
+            (ngModelChange)="onSearchChange()"
+          />
+        </div>
+
+        <button type="button" class="export-button pdf-button" (click)="exportPDF()">
+          PDF
+        </button>
+
+        <button type="button" class="export-button excel-button" (click)="exportExcel()">
+          Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>DISPOSAL NO.</th>
+            <th>DATE</th>
+            <th>ASSET</th>
+            <th>CATEGORY</th>
+            <th>CONDITION</th>
+            <th>METHOD</th>
+            <th>REASON</th>
+            <th>VALUE</th>
+            <th>STATUS</th>
+            <th class="action-heading">ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let record of paginatedRecords">
+            <td>
+              <span class="disposal-number">{{ record.disposalNo }}</span>
+            </td>
+
+            <td>{{ record.disposalDate | date:'dd-MM-yyyy' }}</td>
+
+            <td>
+              <div class="asset-cell">
+                <strong>{{ record.assetName }}</strong>
+                <small>{{ record.assetId }}</small>
+              </div>
+            </td>
+
+            <td>{{ record.category }}</td>
+
+            <td>
+              <span
+                class="condition-badge"
+                [ngClass]="record.condition.toLowerCase().replace(' ', '-')">
+                {{ record.condition }}
+              </span>
+            </td>
+
+            <td>{{ record.method }}</td>
+            <td>{{ record.reason }}</td>
+
+            <td class="value-cell">
+              ₹{{ record.value | number:'1.0-2' }}
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="record.status.toLowerCase()">
+                {{ record.status }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+                <button
+                  type="button"
+                  class="edit-action"
+                  title="Edit"
+                  [disabled]="record.status === 'Completed'"
+                  (click)="editRecord(record)">
+                  ✎
+                </button>
+
+                <button
+                  type="button"
+                  class="delete-action"
+                  title="Delete"
+                  (click)="deleteRecord(record)">
+                  🗑
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="paginatedRecords.length === 0">
+            <td colspan="10" class="empty-state">
+              <div class="empty-icon">▤</div>
+              <strong>No disposal records found</strong>
+              <p>Try changing your search or create a new disposal record.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="pagination">
+      <span>
+        Showing
+        {{ filteredRecords.length === 0 ? 0 : (pageNumber - 1) * pageSize + 1 }}
+        to
+        {{
+          pageNumber * pageSize < filteredRecords.length
+            ? pageNumber * pageSize
+            : filteredRecords.length
+        }}
+        of {{ filteredRecords.length }} records
+      </span>
+
+      <div class="pagination-actions">
+        <button
+          type="button"
+          [disabled]="pageNumber === 1"
+          (click)="changePage(pageNumber - 1)">
+          Previous
+        </button>
+
+        <button
+          type="button"
+          class="current-page">
+          {{ pageNumber }}
+        </button>
+
+        <button
+          type="button"
+          [disabled]="pageNumber >= totalPages"
+          (click)="changePage(pageNumber + 1)">
+          Next
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- NEW / EDIT FORM MODAL -->
+  <div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
+    <div class="disposal-modal" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h3>{{ isEditMode ? 'Update Asset Disposal' : 'New Asset Disposal' }}</h3>
+          <p>{{ isEditMode ? 'Update the disposal information' : 'Enter the asset disposal details' }}</p>
+        </div>
+
+        <button type="button" class="close-button" (click)="closeForm()">×</button>
+      </div>
+
+      <form #disposalNgForm="ngForm" (ngSubmit)="saveDisposal()">
+
+        <div class="form-body">
+
+          <!-- BASIC INFORMATION -->
+          <div class="form-section-title">
+            <span>01</span>
+            <div>
+              <h4>Disposal Information</h4>
+              <p>Enter basic disposal information</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Disposal Number</label>
+              <input
+                type="text"
+                name="disposalNo"
+                [(ngModel)]="disposalForm.disposalNo"
+                readonly
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Disposal Date <span>*</span></label>
+              <input
+                type="date"
+                name="disposalDate"
+                [(ngModel)]="disposalForm.disposalDate"
+                required
+              />
+            </div>
+          </div>
+
+          <!-- ASSET SELECTION -->
+          <div class="form-section-title asset-section-title">
+            <span>02</span>
+            <div>
+              <h4>Select Asset</h4>
+              <p>Search and choose an asset for disposal</p>
+            </div>
+          </div>
+
+          <div class="asset-search-box">
+            <span>⌕</span>
+            <input
+              type="text"
+              name="assetSearch"
+              [(ngModel)]="assetSearch"
+              placeholder="Search by asset name, ID or category..."
+            />
+          </div>
+
+          <div class="asset-selection-grid">
+            <button
+              type="button"
+              class="asset-option"
+              *ngFor="let asset of filteredAssets"
+              [class.selected]="selectedAssetId === asset.id"
+              (click)="selectAsset(asset)">
+
+              <img [src]="asset.image" [alt]="asset.name" />
+
+              <div class="asset-option-info">
+                <strong>{{ asset.name }}</strong>
+                <small>{{ asset.assetId }}</small>
+                <small>{{ asset.category }} · {{ asset.condition }}</small>
+              </div>
+
+              <span class="asset-check">
+                {{ selectedAssetId === asset.id ? '✓' : '+' }}
+              </span>
+            </button>
+
+            <div class="no-assets" *ngIf="filteredAssets.length === 0">
+              No available assets found.
+            </div>
+          </div>
+
+          <div class="selected-asset-info" *ngIf="disposalForm.assetId">
+            <div>
+              <small>Selected Asset</small>
+              <strong>{{ disposalForm.assetName }} ({{ disposalForm.assetId }})</strong>
+            </div>
+            <span class="selected-label">Selected ✓</span>
+          </div>
+
+          <div class="form-grid asset-details-grid">
+            <div class="form-group">
+              <label>Asset ID</label>
+              <input type="text" [value]="disposalForm.assetId" readonly />
+            </div>
+
+            <div class="form-group">
+              <label>Asset Category</label>
+              <input type="text" [value]="disposalForm.category" readonly />
+            </div>
+
+            <div class="form-group">
+              <label>Asset Condition</label>
+              <input type="text" [value]="disposalForm.condition" readonly />
+            </div>
+          </div>
+
+          <!-- DISPOSAL DETAILS -->
+          <div class="form-section-title">
+            <span>03</span>
+            <div>
+              <h4>Disposal Details</h4>
+              <p>Provide the method, reason and estimated value</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Disposal Method <span>*</span></label>
+              <select
+                name="method"
+                [(ngModel)]="disposalForm.method"
+                required>
+                <option value="Scrap">Scrap</option>
+                <option value="Auction">Auction</option>
+                <option value="Donation">Donation</option>
+                <option value="Sale">Sale</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Disposal Reason <span>*</span></label>
+              <select
+                name="reason"
+                [(ngModel)]="disposalForm.reason"
+                required>
+                <option value="">Select Reason</option>
+                <option value="Damaged">Damaged</option>
+                <option value="Obsolete">Obsolete</option>
+                <option value="Beyond Repair">Beyond Repair</option>
+                <option value="End of Life">End of Life</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Disposal Value (₹)</label>
+              <input
+                type="number"
+                name="value"
+                [(ngModel)]="disposalForm.value"
+                min="0"
+                placeholder="Enter disposal value"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Approved By <span>*</span></label>
+              <input
+                type="text"
+                name="approvedBy"
+                [(ngModel)]="disposalForm.approvedBy"
+                placeholder="Enter approver name"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Disposal Status</label>
+              <select
+                name="status"
+                [(ngModel)]="disposalForm.status">
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label>Remarks</label>
+              <textarea
+                name="remarks"
+                [(ngModel)]="disposalForm.remarks"
+                rows="3"
+                placeholder="Enter additional remarks...">
+              </textarea>
+            </div>
+          </div>
+
+          <div class="disposal-note">
+            <strong>Note:</strong>
+            An asset should be marked as Disposed in the asset register only
+            after the disposal workflow is approved and completed.
+          </div>
+
+        </div>
+
+        <!-- FORM FOOTER -->
+        <div class="modal-footer">
+          <button type="button" class="cancel-button" (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button type="submit" class="save-button">
+            {{ isEditMode ? 'Update Disposal' : 'Save Disposal' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+</div>

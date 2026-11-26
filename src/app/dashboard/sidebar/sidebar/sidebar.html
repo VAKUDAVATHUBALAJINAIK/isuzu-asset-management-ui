@@ -1,8 +1,10 @@
+
 <aside
   class="sidebar"
   [class.mobile-open]="mobileOpen"
   aria-label="Main navigation"
 >
+
   <!-- SIDEBAR HEADER -->
   <div class="sidebar-header">
     <h2>ISUZU</h2>
@@ -29,7 +31,7 @@
 
       <div
         class="menu-item asset-menu"
-        [class.active]="isAssetMenuOpen"
+        [class.active]="isAssetMenuOpen || isAssetRouteActive()"
         (click)="toggleAssetMenu()"
         role="button"
         tabindex="0"
@@ -52,6 +54,8 @@
         class="submenu"
         *ngIf="isAssetMenuOpen"
       >
+
+        <!-- ASSET ENTRY -->
         <a
           class="menu-item submenu-item"
           routerLink="/asset/entry"
@@ -61,6 +65,7 @@
           <span>Asset Entry</span>
         </a>
 
+        <!-- ASSET ASSIGNMENT -->
         <a
           class="menu-item submenu-item"
           routerLink="/asset/assignment"
@@ -70,6 +75,7 @@
           <span>Asset Assignment</span>
         </a>
 
+        <!-- ASSET RETURN -->
         <a
           class="menu-item submenu-item"
           routerLink="/asset/return"
@@ -79,6 +85,7 @@
           <span>Asset Return</span>
         </a>
 
+        <!-- ASSET TRANSFER -->
         <a
           class="menu-item submenu-item"
           routerLink="/asset/transfer"
@@ -88,6 +95,7 @@
           <span>Asset Transfer</span>
         </a>
 
+        <!-- ASSET MAINTENANCE -->
         <a
           class="menu-item submenu-item"
           routerLink="/asset/maintenance"
@@ -97,6 +105,7 @@
           <span>Asset Maintenance</span>
         </a>
 
+        <!-- ASSET DISPOSAL -->
         <a
           class="menu-item submenu-item"
           routerLink="/asset/disposal"
@@ -105,6 +114,7 @@
         >
           <span>Asset Disposal</span>
         </a>
+
       </div>
     </div>
 
@@ -113,6 +123,7 @@
       class="menu-item"
       routerLink="/employee"
       routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
       (click)="onNavigationSelected()"
     >
       <span>Employee</span>
@@ -123,6 +134,7 @@
       class="menu-item"
       routerLink="/vendor"
       routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
       (click)="onNavigationSelected()"
     >
       <span>Vendor</span>
@@ -133,6 +145,7 @@
       class="menu-item"
       routerLink="/expense"
       routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
       (click)="onNavigationSelected()"
     >
       <span>Expense</span>
@@ -143,6 +156,7 @@
       class="menu-item"
       routerLink="/reports"
       routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
       (click)="onNavigationSelected()"
     >
       <span>Reports</span>
@@ -153,10 +167,12 @@
       class="menu-item"
       routerLink="/settings"
       routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
       (click)="onNavigationSelected()"
     >
       <span>Settings</span>
     </a>
 
   </nav>
+
 </aside>

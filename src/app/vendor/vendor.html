@@ -1,0 +1,439 @@
+
+<div class="vendor-page">
+
+  <!-- PAGE HEADER -->
+  <div class="vendor-header">
+
+    <div class="header-left">
+
+      <button
+        type="button"
+        class="back-button"
+        title="Go Back"
+        (click)="goBack()">
+
+        <span class="back-arrow">&#8592;</span>
+
+      </button>
+
+      <div class="header-title">
+        <h2>{{ pageTitle }}</h2>
+        <p>{{ pageDescription }}</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- VENDOR MAIN CONTAINER -->
+  <div class="vendor-container">
+
+    <!-- TOOLBAR -->
+    <div class="vendor-toolbar">
+
+      <div class="toolbar-left">
+
+        <button
+          type="button"
+          class="new-button"
+          (click)="openVendorModal()">
+
+          <span class="plus-icon">+</span>
+          New
+
+        </button>
+
+        <div class="search-box">
+
+          <span class="search-icon">&#9906;</span>
+
+          <input
+            type="text"
+            placeholder="Search vendors..."
+            aria-label="Search vendors"
+            [(ngModel)]="searchText"
+            (input)="filterVendors()">
+
+        </div>
+
+      </div>
+
+      <div class="toolbar-right">
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportPDF()">
+
+          <span>▤</span>
+          PDF
+
+        </button>
+
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportExcel()">
+
+          <span>▣</span>
+          Excel
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- VENDOR TABLE -->
+    <div class="table-responsive">
+
+      <table class="vendor-table">
+
+        <thead>
+
+          <tr>
+            <th>CODE</th>
+            <th>NAME</th>
+            <th>CONTACT PERSON</th>
+            <th>MOBILE</th>
+            <th>GST</th>
+            <th>ACTIONS</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let vendor of paginatedVendors">
+
+            <td>{{ vendor.vendorCode }}</td>
+
+            <td class="vendor-name">
+              {{ vendor.vendorName }}
+            </td>
+
+            <td>
+              {{ vendor.contactPerson || '—' }}
+            </td>
+
+            <td>
+              {{ vendor.mobile || '—' }}
+            </td>
+
+            <td>
+              {{ vendor.gstNumber || '—' }}
+            </td>
+
+            <td class="action-buttons">
+
+              <!-- EDIT -->
+              <button
+                type="button"
+                class="edit-button"
+                title="Edit Vendor"
+                aria-label="Edit Vendor"
+                (click)="editVendor(vendor)">
+
+                <span>&#9998;</span>
+
+              </button>
+
+              <!-- DELETE -->
+              <button
+                type="button"
+                class="delete-button"
+                title="Delete Vendor"
+                aria-label="Delete Vendor"
+                (click)="deleteVendor(vendor.vendorCode)">
+
+                <span>&#128465;</span>
+
+              </button>
+
+            </td>
+
+          </tr>
+
+          <!-- EMPTY STATE -->
+          <tr *ngIf="filteredVendors.length === 0">
+
+            <td colspan="6" class="empty-state">
+              No vendors found.
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- TABLE FOOTER -->
+    <div class="table-footer">
+
+      <div class="total-vendors">
+        Total: {{ filteredVendors.length }} vendors
+      </div>
+
+      <div class="pagination-info">
+
+        <span>
+          Showing
+          {{
+            filteredVendors.length === 0
+              ? 0
+              : (currentPage - 1) * pageSize + 1
+          }}
+          -
+          {{ MathMin(currentPage * pageSize, filteredVendors.length) }}
+          of {{ filteredVendors.length }} entries
+        </span>
+
+        <label for="rowsPerPage">
+          Rows per page:
+        </label>
+
+        <select
+          id="rowsPerPage"
+          [(ngModel)]="pageSize"
+          (ngModelChange)="changePageSize()">
+
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+
+        </select>
+
+        <!-- PREVIOUS -->
+        <button
+          type="button"
+          class="pagination-button"
+          [disabled]="currentPage === 1"
+          (click)="previousPage()">
+
+          Previous
+
+        </button>
+
+        <span>
+          {{ currentPage }} / {{ totalPages }}
+        </span>
+
+        <!-- NEXT -->
+        <button
+          type="button"
+          class="pagination-button"
+          [disabled]="currentPage >= totalPages"
+          (click)="nextPage()">
+
+          Next
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- NEW / EDIT VENDOR MODAL -->
+<div
+  class="modal-overlay"
+  *ngIf="isVendorModalOpen"
+  (click)="closeVendorModal()">
+
+  <div
+    class="vendor-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="vendorModalTitle"
+    (click)="$event.stopPropagation()">
+
+    <!-- MODAL HEADER -->
+    <div class="modal-header">
+
+      <h3 id="vendorModalTitle">
+        {{ isEditMode ? 'Edit Vendor' : 'New Vendor' }}
+      </h3>
+
+      <button
+        type="button"
+        class="close-button"
+        title="Close"
+        aria-label="Close modal"
+        (click)="closeVendorModal()">
+
+        &times;
+
+      </button>
+
+    </div>
+
+    <!-- MODAL BODY -->
+    <div class="modal-body">
+
+      <div class="vendor-form-grid">
+
+        <!-- VENDOR CODE -->
+        <div class="form-group">
+
+          <label for="vendorCode">
+            Vendor Code
+          </label>
+
+          <input
+            type="text"
+            id="vendorCode"
+            [value]="vendorForm.vendorCode"
+            readonly
+            class="readonly-input">
+
+        </div>
+
+        <!-- VENDOR NAME -->
+        <div class="form-group">
+
+          <label for="vendorName">
+            Vendor Name <span class="required">*</span>
+          </label>
+
+          <input
+            type="text"
+            id="vendorName"
+            placeholder="Enter vendor name"
+            [(ngModel)]="vendorForm.vendorName"
+            required>
+
+        </div>
+
+        <!-- CONTACT PERSON -->
+        <div class="form-group">
+
+          <label for="contactPerson">
+            Contact Person
+          </label>
+
+          <input
+            type="text"
+            id="contactPerson"
+            placeholder="Enter contact person"
+            [(ngModel)]="vendorForm.contactPerson">
+
+        </div>
+
+        <!-- MOBILE -->
+        <div class="form-group">
+
+          <label for="mobile">
+            Mobile <span class="required">*</span>
+          </label>
+
+          <input
+            type="tel"
+            id="mobile"
+            maxlength="15"
+            placeholder="Enter mobile number"
+            [(ngModel)]="vendorForm.mobile"
+            required>
+
+        </div>
+
+        <!-- EMAIL -->
+        <div class="form-group">
+
+          <label for="email">
+            Email
+          </label>
+
+          <input
+            type="email"
+            id="email"
+            placeholder="Enter email address"
+            [(ngModel)]="vendorForm.email">
+
+        </div>
+
+        <!-- GST NUMBER -->
+        <div class="form-group">
+
+          <label for="gstNumber">
+            GST Number
+          </label>
+
+          <input
+            type="text"
+            id="gstNumber"
+            placeholder="Enter GST number"
+            [(ngModel)]="vendorForm.gstNumber">
+
+        </div>
+
+        <!-- ADDRESS -->
+        <div class="form-group full-width">
+
+          <label for="address">
+            Address
+          </label>
+
+          <textarea
+            id="address"
+            rows="3"
+            placeholder="Enter address"
+            [(ngModel)]="vendorForm.address">
+          </textarea>
+
+        </div>
+
+        <!-- REMARKS -->
+        <div class="form-group full-width">
+
+          <label for="remarks">
+            Remarks
+          </label>
+
+          <textarea
+            id="remarks"
+            rows="3"
+            placeholder="Enter remarks"
+            [(ngModel)]="vendorForm.remarks">
+          </textarea>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- MODAL FOOTER -->
+    <div class="modal-footer">
+
+      <button
+        type="button"
+        class="cancel-button"
+        (click)="closeVendorModal()">
+
+        Cancel
+
+      </button>
+
+      <button
+        type="button"
+        class="save-button"
+        (click)="saveVendor()">
+
+        <span>▣</span>
+
+        {{ isEditMode ? 'Update' : 'Save' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
