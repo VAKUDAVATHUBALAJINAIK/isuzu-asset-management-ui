@@ -25,6 +25,27 @@
 
   </div>
 
+  <!-- PAGE NOTIFICATION -->
+  <div
+    *ngIf="notificationMessage && !isVendorModalOpen && !isDeleteModalOpen"
+    class="vendor-notification"
+    [ngClass]="{
+      'notification-success': notificationType === 'success',
+      'notification-error': notificationType === 'error'
+    }"
+    role="alert">
+
+    <span>{{ notificationMessage }}</span>
+
+    <button
+      type="button"
+      class="notification-close"
+      (click)="clearNotification()">
+      &times;
+    </button>
+
+  </div>
+
   <!-- VENDOR MAIN CONTAINER -->
   <div class="vendor-container">
 
@@ -90,7 +111,6 @@
       <table class="vendor-table">
 
         <thead>
-
           <tr>
             <th>CODE</th>
             <th>NAME</th>
@@ -99,11 +119,18 @@
             <th>GST</th>
             <th>ACTIONS</th>
           </tr>
-
         </thead>
 
         <tbody>
 
+          <!-- LOADING -->
+          <tr *ngIf="isLoading">
+            <td colspan="6" class="empty-state">
+              Loading vendors...
+            </td>
+          </tr>
+
+          <!-- VENDOR RECORDS -->
           <tr *ngFor="let vendor of paginatedVendors">
 
             <td>{{ vendor.vendorCode }}</td>
@@ -155,7 +182,7 @@
           </tr>
 
           <!-- EMPTY STATE -->
-          <tr *ngIf="filteredVendors.length === 0">
+          <tr *ngIf="!isLoading && filteredVendors.length === 0">
 
             <td colspan="6" class="empty-state">
               No vendors found.
@@ -240,8 +267,10 @@
 
 </div>
 
-
+<!-- ========================================== -->
 <!-- NEW / EDIT VENDOR MODAL -->
+<!-- ========================================== -->
+
 <div
   class="modal-overlay"
   *ngIf="isVendorModalOpen"
@@ -276,6 +305,27 @@
 
     <!-- MODAL BODY -->
     <div class="modal-body">
+
+      <!-- MODAL NOTIFICATION -->
+      <div
+        *ngIf="notificationMessage && isVendorModalOpen"
+        class="vendor-notification"
+        [ngClass]="{
+          'notification-success': notificationType === 'success',
+          'notification-error': notificationType === 'error'
+        }"
+        role="alert">
+
+        <span>{{ notificationMessage }}</span>
+
+        <button
+          type="button"
+          class="notification-close"
+          (click)="clearNotification()">
+          &times;
+        </button>
+
+      </div>
 
       <div class="vendor-form-grid">
 
@@ -336,7 +386,7 @@
           <input
             type="tel"
             id="mobile"
-            maxlength="15"
+            maxlength="10"
             placeholder="Enter mobile number"
             [(ngModel)]="vendorForm.mobile"
             required>
@@ -368,6 +418,7 @@
           <input
             type="text"
             id="gstNumber"
+            maxlength="15"
             placeholder="Enter GST number"
             [(ngModel)]="vendorForm.gstNumber">
 
@@ -424,11 +475,86 @@
       <button
         type="button"
         class="save-button"
+        [disabled]="isLoading"
         (click)="saveVendor()">
 
         <span>▣</span>
 
         {{ isEditMode ? 'Update' : 'Save' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ========================================== -->
+<!-- DELETE CONFIRMATION MODAL -->
+<!-- ========================================== -->
+
+<div
+  class="delete-modal-overlay"
+  *ngIf="isDeleteModalOpen"
+  (click)="cancelDelete()">
+
+  <div
+    class="delete-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteModalTitle"
+    (click)="$event.stopPropagation()">
+
+    <!-- WARNING ICON -->
+    <div class="delete-warning-icon">
+      <span>&#9888;</span>
+    </div>
+
+    <!-- TITLE -->
+    <h3 id="deleteModalTitle">
+      Confirm Delete
+    </h3>
+
+    <p>
+      Are you sure you want to delete this vendor?
+    </p>
+
+    <!-- VENDOR CODE -->
+    <div class="delete-vendor-code">
+
+      <span>Vendor Code</span>
+
+      <strong>{{ selectedVendorCode }}</strong>
+
+    </div>
+
+    <p class="delete-warning-text">
+      This action cannot be undone.
+    </p>
+
+    <!-- ACTION BUTTONS -->
+    <div class="delete-modal-actions">
+
+      <button
+        type="button"
+        class="delete-cancel-btn"
+        (click)="cancelDelete()"
+        [disabled]="isDeleting">
+
+        Cancel
+
+      </button>
+
+      <button
+        type="button"
+        class="delete-confirm-btn"
+        (click)="confirmDeleteVendor()"
+        [disabled]="isDeleting">
+
+        <span>&#128465;</span>
+
+        {{ isDeleting ? 'Deleting...' : 'Delete' }}
 
       </button>
 

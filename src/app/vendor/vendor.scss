@@ -506,6 +506,67 @@
     background: #48482d;
     transform: translateY(-1px);
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+// IN-APP SUCCESS / ERROR NOTIFICATION
+.vendor-notification {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 18px;
+  margin: 12px 0 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  box-sizing: border-box;
+  animation: notificationSlide 0.25s ease-in-out;
+}
+
+.notification-success {
+  background: #e8f7ed;
+  color: #18743b;
+  border: 1px solid #a8dfb8;
+}
+
+.notification-error {
+  background: #fdecec;
+  color: #b42318;
+  border: 1px solid #f5b5b5;
+}
+
+.notification-close {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 3px;
+
+  &:hover {
+    opacity: 0.7;
+  }
+}
+
+@keyframes notificationSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 // TABLET
@@ -586,6 +647,11 @@
   .vendor-form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .vendor-notification {
+    padding: 11px 13px;
+    font-size: 12px;
+  }
 }
 
 // SMALL MOBILE
@@ -602,4 +668,161 @@
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+// ==========================================
+// DELETE CONFIRMATION MODAL
+// ==========================================
+
+.delete-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.delete-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 30px 25px;
+  background: #fffde0;
+  border: 1px solid #e3df9d;
+  border-radius: 14px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  animation: deleteModalShow 0.2s ease-out;
+
+  h3 {
+    margin: 0 0 12px;
+    color: #29291c;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  > p {
+    margin: 0 0 18px;
+    color: #55553e;
+    font-size: 14px;
+  }
+
+  .delete-warning-text {
+    margin-bottom: 22px;
+    color: #a33a25;
+    font-size: 12px;
+  }
+}
+
+// WARNING ICON
+.delete-warning-icon {
+  width: 65px;
+  height: 65px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff0c2;
+  border-radius: 50%;
+  color: #b77900;
+  font-size: 30px;
+}
+
+// SELECTED VENDOR CODE
+.delete-vendor-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  margin: 18px 0;
+  background: #fff8bd;
+  border: 1px solid #e5d96e;
+  border-radius: 8px;
+  color: #29291c;
+  font-size: 14px;
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+// DELETE MODAL BUTTONS
+.delete-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.delete-cancel-btn,
+.delete-confirm-btn {
+  min-width: 115px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.delete-cancel-btn {
+  background: #e8e6cc;
+  color: #29291c;
+
+  &:hover:not(:disabled) {
+    background: #d8d5b7;
+  }
+}
+
+.delete-confirm-btn {
+  background: #29291c;
+  color: #ffffff;
+
+  span {
+    margin-right: 5px;
+  }
+
+  &:hover:not(:disabled) {
+    background: #a52b20;
+  }
+}
+
+.delete-cancel-btn:disabled,
+.delete-confirm-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+// DELETE MODAL ANIMATION
+@keyframes deleteModalShow {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+// DELETE MODAL MOBILE
+@media (max-width: 480px) {
+
+  .delete-modal {
+    padding: 25px 18px;
+  }
+
+  .delete-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .delete-cancel-btn,
+  .delete-confirm-btn {
+    width: 100%;
+  }
+
 }

@@ -1,11 +1,28 @@
 
-import { Component } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
+
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+
+import {
+  VendorService,
+  Vendor as VendorApiModel,
+  VendorRequest,
+  VendorApiResponse
+} from '../services/vendor.service';
+
+// ==========================================
+// FRONTEND VENDOR MODEL
+// ==========================================
 
 interface VendorRecord {
   vendorCode: string;
@@ -25,91 +42,75 @@ interface VendorRecord {
   templateUrl: './vendor.html',
   styleUrl: './vendor.scss'
 })
-export class Vendor {
+export class Vendor implements OnInit {
 
-  constructor(private location: Location) {}
+  constructor(
+    private location: Location,
+    private vendorService: VendorService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
-  // =====================================================
+  // ==========================================
   // PAGE SETTINGS
-  // =====================================================
+  // ==========================================
 
   pageTitle = 'Vendor';
   pageDescription = 'Manage vendor records';
 
   isVendorModalOpen = false;
   isEditMode = false;
+  isLoading = false;
 
   editingVendorCode = '';
 
-  // =====================================================
+  // ==========================================
+  // DELETE CONFIRMATION MODAL
+  // ==========================================
+
+  isDeleteModalOpen = false;
+  selectedVendorCode = '';
+  isDeleting = false;
+
+  // ==========================================
+  // PAGE NOTIFICATION
+  // ==========================================
+
+  notificationMessage = '';
+
+  notificationType: 'success' | 'error' = 'success';
+
+  showNotification(
+    message: string,
+    type: 'success' | 'error'
+  ): void {
+    this.notificationMessage = message;
+    this.notificationType = type;
+    this.cdr.detectChanges();
+  }
+
+  clearNotification(): void {
+    this.notificationMessage = '';
+    this.cdr.detectChanges();
+  }
+
+  // ==========================================
   // SEARCH AND PAGINATION
-  // =====================================================
+  // ==========================================
 
   searchText = '';
 
   currentPage = 1;
   pageSize = 10;
 
-  // =====================================================
-  // HARDCODED VENDOR DATA
-  // =====================================================
+  // ==========================================
+  // VENDOR DATA FROM SQL SERVER
+  // ==========================================
 
-  vendors: VendorRecord[] = [
-    {
-      vendorCode: 'VEN0001',
-      vendorName: 'TechSupply Co.',
-      contactPerson: 'Ramesh Kumar',
-      mobile: '9876543210',
-      email: 'techsupply@example.com',
-      gstNumber: '33ABCDE1234F1Z5',
-      address: 'Chennai',
-      remarks: 'Computer accessories supplier'
-    },
-    {
-      vendorCode: 'VEN0002',
-      vendorName: 'InfoSystem Pvt Ltd',
-      contactPerson: 'Suresh Kumar',
-      mobile: '9876543211',
-      email: 'infosystem@example.com',
-      gstNumber: '33ABCDE2234F1Z5',
-      address: 'Bangalore',
-      remarks: 'IT equipment supplier'
-    },
-    {
-      vendorCode: 'VEN0003',
-      vendorName: 'Apple India Store',
-      contactPerson: 'Arun Kumar',
-      mobile: '9876543212',
-      email: 'apple@example.com',
-      gstNumber: '33ABCDE3234F1Z5',
-      address: 'Chennai',
-      remarks: 'Laptop and accessories'
-    },
-    {
-      vendorCode: 'VEN0004',
-      vendorName: 'Global Office Mart',
-      contactPerson: 'Vijay Kumar',
-      mobile: '9876543213',
-      email: 'global@example.com',
-      gstNumber: '33ABCDE4234F1Z5',
-      address: 'Hyderabad',
-      remarks: 'Office furniture supplier'
-    },
-    {
-      vendorCode: 'VEN0005',
-      vendorName: 'Neelam Digital',
-      contactPerson: 'Neelam',
-      mobile: '9876543214',
-      email: 'neelam@example.com',
-      gstNumber: '33ABCDE5234F1Z5',
-      address: 'Tirupati',
-      remarks: 'Digital equipment supplier'
-    }
-  ];
+  vendors: VendorRecord[] = [];
 
-  // =====================================================
+  // ==========================================
   // VENDOR FORM
-  // =====================================================
+  // ==========================================
 
   vendorForm = {
     vendorCode: '(auto generated)',
@@ -122,9 +123,87 @@ export class Vendor {
     remarks: ''
   };
 
-  // =====================================================
+  // ==========================================
+  // INITIALIZE COMPONENT
+  // ==========================================
+
+  ngOnInit(): void {
+    this.loadVendors();
+  }
+
+  // ==========================================
+  // GET ALL VENDORS FROM API
+  // ==========================================
+
+  loadVendors(): void {
+
+    this.isLoading = true;
+    this.cdr.detectChanges();
+
+    this.vendorService.getAllVendors().subscribe({
+
+      next: (response: VendorApiResponse<VendorApiModel[]>) => {
+
+        console.log('API Response:', response);
+        console.log('Vendor Data:', response.data);
+
+        this.vendors = (response.data || []).map(
+          (vendor: VendorApiModel) => this.mapVendor(vendor)
+        );
+
+        this.currentPage = Math.min(
+          this.currentPage,
+          this.totalPages
+        );
+
+        this.isLoading = false;
+
+        console.log('Mapped Vendors:', this.vendors);
+        console.log('Total Vendors:', this.vendors.length);
+
+        this.cdr.detectChanges();
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        console.error('GetAllVendors Error:', error);
+
+        this.isLoading = false;
+
+        this.showNotification(
+          this.getErrorMessage(error, 'Unable to retrieve vendors.'),
+          'error'
+        );
+
+        this.cdr.detectChanges();
+
+      }
+
+    });
+  }
+
+  // ==========================================
+  // MAP API DATA TO FRONTEND MODEL
+  // ==========================================
+
+  private mapVendor(vendor: VendorApiModel): VendorRecord {
+
+    return {
+      vendorCode: vendor.vendor_Code || '',
+      vendorName: vendor.vendor_Name || '',
+      contactPerson: vendor.contact_Person || '',
+      mobile: vendor.mobile || '',
+      email: vendor.email || '',
+      gstNumber: vendor.gsT_Number || '',
+      address: vendor.address || '',
+      remarks: vendor.remarks || ''
+    };
+  }
+
+  // ==========================================
   // FILTER VENDORS
-  // =====================================================
+  // ==========================================
 
   get filteredVendors(): VendorRecord[] {
 
@@ -148,11 +227,12 @@ export class Vendor {
     this.currentPage = 1;
   }
 
-  // =====================================================
+  // ==========================================
   // PAGINATION
-  // =====================================================
+  // ==========================================
 
   get totalPages(): number {
+
     return Math.max(
       1,
       Math.ceil(this.filteredVendors.length / this.pageSize)
@@ -178,43 +258,26 @@ export class Vendor {
   }
 
   previousPage(): void {
+
     if (this.currentPage > 1) {
       this.currentPage--;
     }
   }
 
   nextPage(): void {
+
     if (this.currentPage < this.totalPages) {
       this.currentPage++;
     }
   }
 
-  // =====================================================
-  // GENERATE VENDOR CODE
-  // =====================================================
-
-  generateVendorCode(): string {
-
-    const nextNumber = this.vendors.reduce((max, vendor) => {
-
-      const number = Number(
-        vendor.vendorCode.replace('VEN', '')
-      );
-
-      return Number.isFinite(number)
-        ? Math.max(max, number)
-        : max;
-
-    }, 0) + 1;
-
-    return `VEN${String(nextNumber).padStart(4, '0')}`;
-  }
-
-  // =====================================================
+  // ==========================================
   // OPEN NEW VENDOR MODAL
-  // =====================================================
+  // ==========================================
 
   openVendorModal(): void {
+
+    this.clearNotification();
 
     this.isEditMode = false;
     this.editingVendorCode = '';
@@ -222,11 +285,13 @@ export class Vendor {
     this.resetVendorForm();
 
     this.isVendorModalOpen = true;
+
+    this.cdr.detectChanges();
   }
 
-  // =====================================================
+  // ==========================================
   // CLOSE MODAL
-  // =====================================================
+  // ==========================================
 
   closeVendorModal(): void {
 
@@ -236,11 +301,13 @@ export class Vendor {
     this.editingVendorCode = '';
 
     this.resetVendorForm();
+
+    this.cdr.detectChanges();
   }
 
-  // =====================================================
+  // ==========================================
   // RESET FORM
-  // =====================================================
+  // ==========================================
 
   resetVendorForm(): void {
 
@@ -256,140 +323,364 @@ export class Vendor {
     };
   }
 
-  // =====================================================
-  // SAVE / UPDATE VENDOR
-  // =====================================================
+  // ==========================================
+  // VALIDATE VENDOR FORM
+  // ==========================================
 
-  saveVendor(): void {
+  private validateVendorForm(): boolean {
 
     const vendorName = this.vendorForm.vendorName.trim();
     const mobile = this.vendorForm.mobile.trim();
     const email = this.vendorForm.email.trim();
+    const gstNumber = this.vendorForm.gstNumber.trim().toUpperCase();
 
-    // Vendor name validation
     if (!vendorName) {
-      alert('Please enter Vendor Name.');
-      return;
+      this.showNotification('Please enter Vendor Name.', 'error');
+      return false;
     }
 
-    // Mobile validation
+    if (vendorName.length < 2 || vendorName.length > 150) {
+      this.showNotification(
+        'Vendor Name must contain 2 to 150 characters.',
+        'error'
+      );
+      return false;
+    }
+
     if (!mobile) {
-      alert('Please enter Mobile Number.');
-      return;
+      this.showNotification('Please enter Mobile Number.', 'error');
+      return false;
     }
 
-    if (!/^[0-9+\-\s()]{7,15}$/.test(mobile)) {
-      alert('Please enter a valid Mobile Number.');
-      return;
+    if (!/^[6-9][0-9]{9}$/.test(mobile)) {
+      this.showNotification(
+        'Please enter a valid 10-digit Indian Mobile Number.',
+        'error'
+      );
+      return false;
     }
 
-    // Email validation
     if (
       email &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
-      alert('Please enter a valid Email Address.');
+      this.showNotification(
+        'Please enter a valid Email Address.',
+        'error'
+      );
+      return false;
+    }
+
+    if (
+      gstNumber &&
+      !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstNumber)
+    ) {
+      this.showNotification(
+        'Please enter a valid 15-character GST Number.',
+        'error'
+      );
+      return false;
+    }
+
+    return true;
+  }
+
+  // ==========================================
+  // PREPARE API REQUEST
+  // ==========================================
+
+  private prepareVendorRequest(): VendorRequest {
+
+    return {
+      vendor_Name: this.vendorForm.vendorName.trim(),
+
+      contact_Person:
+        this.vendorForm.contactPerson.trim() || null,
+
+      mobile: this.vendorForm.mobile.trim(),
+
+      email:
+        this.vendorForm.email.trim().toLowerCase() || null,
+
+      gsT_Number:
+        this.vendorForm.gstNumber.trim().toUpperCase() || null,
+
+      address:
+        this.vendorForm.address.trim() || null,
+
+      remarks:
+        this.vendorForm.remarks.trim() || null
+    };
+  }
+
+  // ==========================================
+  // SAVE / UPDATE VENDOR
+  // ==========================================
+
+  saveVendor(): void {
+
+    this.clearNotification();
+
+    if (!this.validateVendorForm()) {
       return;
     }
 
-    // Prepare vendor record
-    const vendorData: VendorRecord = {
-      vendorCode: this.isEditMode
-        ? this.editingVendorCode
-        : this.generateVendorCode(),
+    const vendorData = this.prepareVendorRequest();
 
-      vendorName,
-      contactPerson: this.vendorForm.contactPerson.trim(),
-      mobile,
-      email,
-      gstNumber: this.vendorForm.gstNumber.trim().toUpperCase(),
-      address: this.vendorForm.address.trim(),
-      remarks: this.vendorForm.remarks.trim()
-    };
+    // ======================================
+    // UPDATE VENDOR - HTTP POST
+    // ======================================
 
-    // Update existing vendor
     if (this.isEditMode) {
 
-      this.vendors = this.vendors.map(vendor =>
-        vendor.vendorCode === this.editingVendorCode
-          ? vendorData
-          : vendor
-      );
+      if (!this.editingVendorCode) {
 
-      alert('Vendor updated successfully!');
+        this.showNotification(
+          'Vendor Code is missing.',
+          'error'
+        );
 
-    } else {
+        return;
+      }
 
-      // Add new vendor
-      this.vendors = [...this.vendors, vendorData];
+      this.vendorService.updateVendor(
+        this.editingVendorCode,
+        vendorData
+      ).subscribe({
 
-      alert('Vendor saved successfully!');
+        next: (response: VendorApiResponse<{ vendor_Code: string }>) => {
+
+          this.closeVendorModal();
+
+          this.showNotification(
+            response.message || 'Vendor Updated Successfully!',
+            'success'
+          );
+
+          this.loadVendors();
+
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          this.showNotification(
+            this.getErrorMessage(error, 'Unable to update vendor.'),
+            'error'
+          );
+
+        }
+
+      });
+
     }
 
-    this.closeVendorModal();
+    // ======================================
+    // SAVE NEW VENDOR - HTTP POST
+    // ======================================
 
-    // Show latest record on first page
-    this.currentPage = 1;
+    else {
+
+      this.vendorService.saveVendor(
+        vendorData
+      ).subscribe({
+
+        next: (response: VendorApiResponse<{ vendor_Code: string }>) => {
+
+          this.closeVendorModal();
+
+          this.currentPage = 1;
+
+          this.showNotification(
+            response.message || 'Vendor Saved Successfully!',
+            'success'
+          );
+
+          this.loadVendors();
+
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          this.showNotification(
+            this.getErrorMessage(error, 'Unable to save vendor.'),
+            'error'
+          );
+
+        }
+
+      });
+
+    }
   }
 
-  // =====================================================
-  // EDIT VENDOR
-  // =====================================================
+  // ==========================================
+  // EDIT VENDOR - GET BY CODE
+  // ==========================================
 
   editVendor(vendor: VendorRecord): void {
 
-    this.isEditMode = true;
+    this.clearNotification();
 
-    this.editingVendorCode = vendor.vendorCode;
+    this.vendorService.getVendorByCode(
+      vendor.vendorCode
+    ).subscribe({
 
-    this.vendorForm = {
-      vendorCode: vendor.vendorCode,
-      vendorName: vendor.vendorName,
-      contactPerson: vendor.contactPerson,
-      mobile: vendor.mobile,
-      email: vendor.email,
-      gstNumber: vendor.gstNumber,
-      address: vendor.address,
-      remarks: vendor.remarks
-    };
+      next: (response: VendorApiResponse<VendorApiModel>) => {
 
-    this.isVendorModalOpen = true;
+        const selectedVendor = this.mapVendor(response.data);
+
+        this.isEditMode = true;
+
+        this.editingVendorCode = selectedVendor.vendorCode;
+
+        this.vendorForm = {
+          vendorCode: selectedVendor.vendorCode,
+          vendorName: selectedVendor.vendorName,
+          contactPerson: selectedVendor.contactPerson,
+          mobile: selectedVendor.mobile,
+          email: selectedVendor.email,
+          gstNumber: selectedVendor.gstNumber,
+          address: selectedVendor.address,
+          remarks: selectedVendor.remarks
+        };
+
+        this.isVendorModalOpen = true;
+
+        this.cdr.detectChanges();
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Unable to retrieve vendor details.'
+          ),
+          'error'
+        );
+
+      }
+
+    });
   }
 
-  // =====================================================
-  // DELETE VENDOR
-  // =====================================================
+  // ==========================================
+  // OPEN DELETE CONFIRMATION MODAL
+  // ==========================================
 
   deleteVendor(vendorCode: string): void {
 
-    const confirmDelete = confirm(
-      `Are you sure you want to delete vendor ${vendorCode}?`
-    );
+    this.clearNotification();
 
-    if (!confirmDelete) {
+    this.selectedVendorCode = vendorCode;
+    this.isDeleteModalOpen = true;
+
+    this.cdr.detectChanges();
+  }
+
+  // ==========================================
+  // CANCEL DELETE
+  // ==========================================
+
+  cancelDelete(): void {
+
+    if (this.isDeleting) {
       return;
     }
 
-    this.vendors = this.vendors.filter(
-      vendor => vendor.vendorCode !== vendorCode
-    );
+    this.isDeleteModalOpen = false;
+    this.selectedVendorCode = '';
 
-    // Correct page after deletion
-    if (this.currentPage > this.totalPages) {
-      this.currentPage = this.totalPages;
-    }
-
-    alert('Vendor deleted successfully!');
+    this.cdr.detectChanges();
   }
 
-  // =====================================================
+  // ==========================================
+  // CONFIRM DELETE VENDOR - HTTP GET
+  // ==========================================
+
+  confirmDeleteVendor(): void {
+
+    if (!this.selectedVendorCode || this.isDeleting) {
+      return;
+    }
+
+    this.isDeleting = true;
+    this.cdr.detectChanges();
+
+    const deletedCode = this.selectedVendorCode;
+
+    this.vendorService.deleteVendor(
+      deletedCode
+    ).subscribe({
+
+      next: (response: VendorApiResponse<{ vendor_Code: string }>) => {
+
+        this.isDeleting = false;
+        this.isDeleteModalOpen = false;
+        this.selectedVendorCode = '';
+
+        this.showNotification(
+          response.message || `Vendor ${deletedCode} Deleted Successfully!`,
+          'success'
+        );
+
+        this.loadVendors();
+
+        this.cdr.detectChanges();
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        this.isDeleting = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Unable to delete vendor.'
+          ),
+          'error'
+        );
+
+        this.cdr.detectChanges();
+
+      }
+
+    });
+  }
+
+  // ==========================================
+  // API ERROR MESSAGE
+  // ==========================================
+
+  private getErrorMessage(
+    error: HttpErrorResponse,
+    fallbackMessage: string
+  ): string {
+
+    const apiMessage = error?.error?.message;
+
+    if (typeof apiMessage === 'string' && apiMessage.trim()) {
+      return apiMessage;
+    }
+
+    return fallbackMessage;
+  }
+
+  // ==========================================
   // EXPORT TO EXCEL
-  // =====================================================
+  // ==========================================
 
   exportExcel(): void {
 
     if (this.filteredVendors.length === 0) {
-      alert('No vendor records available to export.');
+
+      this.showNotification(
+        'No vendor records available to export.',
+        'error'
+      );
+
       return;
     }
 
@@ -414,20 +705,27 @@ export class Vendor {
       'Vendors'
     );
 
-    XLSX.writeFile(
-      workbook,
-      'Vendor_Records.xlsx'
+    XLSX.writeFile(workbook, 'Vendor_Records.xlsx');
+
+    this.showNotification(
+      'Vendor Excel file exported successfully.',
+      'success'
     );
   }
 
-  // =====================================================
+  // ==========================================
   // EXPORT TO PDF
-  // =====================================================
+  // ==========================================
 
   exportPDF(): void {
 
     if (this.filteredVendors.length === 0) {
-      alert('No vendor records available to export.');
+
+      this.showNotification(
+        'No vendor records available to export.',
+        'error'
+      );
+
       return;
     }
 
@@ -437,6 +735,7 @@ export class Vendor {
     doc.text('Vendor Records', 14, 15);
 
     doc.setFontSize(10);
+
     doc.text(
       `Total Vendors: ${this.filteredVendors.length}`,
       14,
@@ -453,7 +752,6 @@ export class Vendor {
 
     autoTable(doc, {
       startY: 30,
-
       head: [[
         'Vendor Code',
         'Vendor Name',
@@ -461,27 +759,28 @@ export class Vendor {
         'Mobile',
         'GST Number'
       ]],
-
       body: tableRows,
-
       theme: 'grid',
-
       styles: {
         fontSize: 9,
         cellPadding: 3
       },
-
       headStyles: {
         fontStyle: 'bold'
       }
     });
 
     doc.save('Vendor_Records.pdf');
+
+    this.showNotification(
+      'Vendor PDF exported successfully.',
+      'success'
+    );
   }
 
-  // =====================================================
+  // ==========================================
   // BACK NAVIGATION
-  // =====================================================
+  // ==========================================
 
   goBack(): void {
     this.location.back();
