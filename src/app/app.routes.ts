@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
@@ -81,6 +80,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./expense/expense')
         .then(m => m.Expense)
+  },
+
+  // REPORTS
+  {
+    path: 'reports',
+    loadComponent: () =>
+      import('./reports/reports')
+        .then(m => m.Reports)
   },
 
   // DEFAULT ROUTE

@@ -1,6 +1,20 @@
 
 <div class="expense-page">
 
+  <!-- SUCCESS / ERROR NOTIFICATION -->
+  <div
+    *ngIf="notificationMessage"
+    class="expense-notification"
+    [ngClass]="{
+      'notification-success': notificationType === 'success',
+      'notification-error': notificationType === 'error'
+    }"
+    role="alert">
+
+    {{ notificationMessage }}
+
+  </div>
+
   <!-- PAGE HEADER -->
   <div class="expense-header">
 
@@ -12,7 +26,9 @@
         title="Go Back"
         aria-label="Go back"
         (click)="goBack()">
+
         <span class="back-arrow">&#8592;</span>
+
       </button>
 
       <div class="header-title">
@@ -36,11 +52,14 @@
           type="button"
           class="new-button"
           (click)="openExpenseModal()">
+
           <span class="plus-icon">+</span>
           New
+
         </button>
 
         <div class="search-box">
+
           <span class="search-icon">&#9906;</span>
 
           <input
@@ -48,6 +67,7 @@
             placeholder="Search expenses..."
             [(ngModel)]="searchText"
             (input)="filterExpenses()">
+
         </div>
 
       </div>
@@ -58,16 +78,20 @@
           type="button"
           class="export-button"
           (click)="exportPDF()">
+
           <span class="export-icon pdf-icon">▤</span>
           PDF
+
         </button>
 
         <button
           type="button"
           class="export-button"
           (click)="exportExcel()">
+
           <span class="export-icon excel-icon">▣</span>
           Excel
+
         </button>
 
       </div>
@@ -80,6 +104,7 @@
       <table class="expense-table">
 
         <thead>
+
           <tr>
             <th>EXPENSE NO.</th>
             <th>DATE</th>
@@ -89,46 +114,73 @@
             <th>MODE</th>
             <th>ACTIONS</th>
           </tr>
+
         </thead>
 
         <tbody>
 
-          <tr *ngFor="let expense of paginatedExpenses">
+          <!-- LOADING -->
+          <tr *ngIf="isLoading">
+
+            <td colspan="7" class="empty-state">
+              Loading expenses...
+            </td>
+
+          </tr>
+
+          <!-- EXPENSE RECORDS -->
+          <tr
+            *ngFor="let expense of paginatedExpenses"
+            [hidden]="isLoading">
 
             <td class="expense-number">
               {{ expense.expenseNo }}
             </td>
 
-            <td>{{ formatDate(expense.expenseDate) }}</td>
+            <td>
+              {{ formatDate(expense.expenseDate) }}
+            </td>
 
-            <td>{{ expense.category }}</td>
+            <td>
+              {{ expense.category }}
+            </td>
 
-            <td>{{ expense.paidTo }}</td>
+            <td>
+              {{ expense.paidTo }}
+            </td>
 
             <td class="amount-cell">
               ₹{{ expense.amount | number:'1.0-2' }}
             </td>
 
-            <td>{{ expense.mode }}</td>
+            <td>
+              {{ expense.mode }}
+            </td>
 
             <td class="action-buttons">
 
+              <!-- EDIT -->
               <button
                 type="button"
                 class="edit-button"
                 title="Edit Expense"
                 aria-label="Edit expense"
                 (click)="editExpense(expense)">
+
                 <span>&#9998;</span>
+
               </button>
 
+              <!-- DELETE -->
               <button
                 type="button"
                 class="delete-button"
                 title="Delete Expense"
                 aria-label="Delete expense"
                 (click)="deleteExpense(expense.expenseNo)">
+
                 <span>&#128465;</span>
+
               </button>
 
             </td>
@@ -136,11 +188,19 @@
           </tr>
 
           <!-- EMPTY RECORDS -->
-          <tr *ngIf="filteredExpenses.length === 0">
+          <tr
+            *ngIf="!isLoading && filteredExpenses.length === 0">
+
             <td colspan="7" class="empty-state">
+
               <div class="empty-icon">▤</div>
-              <p>No expense records found</p>
+
+              <p>
+                {{ searchText ? 'No matching expenses found' : 'No expense records found' }}
+              </p>
+
             </td>
+
           </tr>
 
         </tbody>
@@ -152,9 +212,12 @@
     <!-- TABLE FOOTER -->
     <div class="table-footer">
 
+      <!-- TOTAL EXPENSES -->
       <div class="total-expenses">
 
-        <span>Total: {{ totalExpenseCount }}</span>
+        <span>
+          Total: {{ totalExpenseCount }}
+        </span>
 
         <span class="total-divider">|</span>
 
@@ -167,6 +230,7 @@
 
       </div>
 
+      <!-- PAGINATION -->
       <div class="pagination-section">
 
         <span class="pagination-info">
@@ -176,7 +240,9 @@
 
         <span class="footer-divider">|</span>
 
-        <label for="expensePageSize">Rows per page:</label>
+        <label for="expensePageSize">
+          Rows per page:
+        </label>
 
         <select
           id="expensePageSize"
@@ -186,11 +252,14 @@
           <option
             *ngFor="let size of pageSizeOptions"
             [ngValue]="size">
+
             {{ size }}
+
           </option>
 
         </select>
 
+        <!-- PREVIOUS -->
         <button
           type="button"
           class="pagination-button"
@@ -198,9 +267,12 @@
           aria-label="Previous page"
           [disabled]="currentPage === 1"
           (click)="previousPage()">
+
           ‹
+
         </button>
 
+        <!-- NEXT -->
         <button
           type="button"
           class="pagination-button"
@@ -208,7 +280,9 @@
           aria-label="Next page"
           [disabled]="currentPage >= totalPages"
           (click)="nextPage()">
+
           ›
+
         </button>
 
       </div>
@@ -218,7 +292,6 @@
   </div>
 
 </div>
-
 
 <!-- ==========================================
      ADD / EDIT EXPENSE MODAL
@@ -245,8 +318,11 @@
         class="close-button"
         title="Close"
         aria-label="Close modal"
+        [disabled]="isSaving"
         (click)="closeExpenseModal()">
+
         ×
+
       </button>
 
     </div>
@@ -282,7 +358,8 @@
           <div class="form-group">
 
             <label for="expenseDate">
-              Expense Date <span class="required">*</span>
+              Expense Date
+              <span class="required">*</span>
             </label>
 
             <input
@@ -298,7 +375,8 @@
           <div class="form-group">
 
             <label for="category">
-              Category <span class="required">*</span>
+              Category
+              <span class="required">*</span>
             </label>
 
             <select
@@ -314,7 +392,9 @@
               <option
                 *ngFor="let category of categories"
                 [value]="category">
+
                 {{ category }}
+
               </option>
 
             </select>
@@ -325,7 +405,8 @@
           <div class="form-group">
 
             <label for="paidTo">
-              Paid To <span class="required">*</span>
+              Paid To
+              <span class="required">*</span>
             </label>
 
             <input
@@ -343,7 +424,8 @@
           <div class="form-group">
 
             <label for="amount">
-              Amount <span class="required">*</span>
+              Amount
+              <span class="required">*</span>
             </label>
 
             <input
@@ -362,7 +444,8 @@
           <div class="form-group">
 
             <label for="mode">
-              Payment Mode <span class="required">*</span>
+              Payment Mode
+              <span class="required">*</span>
             </label>
 
             <select
@@ -371,10 +454,16 @@
               [(ngModel)]="expenseForm.mode"
               required>
 
+              <option value="" disabled>
+                Select Payment Mode
+              </option>
+
               <option
                 *ngFor="let mode of paymentModes"
                 [value]="mode">
+
                 {{ mode }}
+
               </option>
 
             </select>
@@ -409,21 +498,100 @@
         <button
           type="button"
           class="cancel-button"
+          [disabled]="isSaving"
           (click)="closeExpenseModal()">
+
           Cancel
+
         </button>
 
         <button
           type="submit"
           class="save-button"
-          [disabled]="expenseNgForm.invalid">
+          [disabled]="expenseNgForm.invalid || isSaving">
+
           <span class="save-icon">▣</span>
-          {{ isEditMode ? 'Update' : 'Save' }}
+
+          {{
+            isSaving
+              ? 'Please wait...'
+              : (isEditMode ? 'Update' : 'Save')
+          }}
+
         </button>
 
       </div>
 
     </form>
+
+  </div>
+
+</div>
+
+<!-- ==========================================
+     DELETE CONFIRMATION MODAL
+========================================== -->
+
+<div
+  class="modal-overlay delete-confirm-overlay"
+  *ngIf="isDeleteConfirmOpen">
+
+  <div
+    class="delete-confirm-modal"
+    (click)="$event.stopPropagation()">
+
+    <!-- DELETE MODAL HEADER -->
+    <div class="delete-confirm-header">
+
+      <h3>Confirm Delete</h3>
+
+    </div>
+
+    <!-- DELETE MODAL BODY -->
+    <div class="delete-confirm-body">
+
+      <div class="delete-warning-icon">
+        !
+      </div>
+
+      <p>
+        Are you sure you want to delete this expense?
+      </p>
+
+      <strong>
+        {{ expenseToDeleteNo }}
+      </strong>
+
+      <p class="delete-warning-text">
+        This action cannot be undone.
+      </p>
+
+    </div>
+
+    <!-- DELETE MODAL FOOTER -->
+    <div class="delete-confirm-footer">
+
+      <button
+        type="button"
+        class="delete-cancel-button"
+        [disabled]="isDeleting"
+        (click)="cancelDeleteExpense()">
+
+        Cancel
+
+      </button>
+
+      <button
+        type="button"
+        class="delete-confirm-button"
+        [disabled]="isDeleting"
+        (click)="confirmDeleteExpense()">
+
+        {{ isDeleting ? 'Deleting...' : 'Delete' }}
+
+      </button>
+
+    </div>
 
   </div>
 

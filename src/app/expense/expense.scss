@@ -20,6 +20,60 @@
 }
 
 // ==========================================
+// SUCCESS / ERROR NOTIFICATIONS
+// ==========================================
+
+.expense-notification {
+  position: fixed;
+  top: 20px;
+  right: 25px;
+  z-index: 10000;
+  min-width: 280px;
+  max-width: 400px;
+  padding: 15px 20px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  animation: notificationSlideIn 0.3s ease;
+}
+
+.notification-success {
+  color: #155724;
+  background: #d4edda;
+  border: 1px solid #c3e6cb;
+}
+
+.notification-error {
+  color: #721c24;
+  background: #f8d7da;
+  border: 1px solid #f5c6cb;
+}
+
+@keyframes notificationSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .expense-notification {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    min-width: unset;
+    max-width: unset;
+  }
+}
+
+// ==========================================
 // PAGE HEADER
 // ==========================================
 
@@ -693,6 +747,114 @@
 
 .save-icon {
   font-size: 14px;
+}
+
+// ==========================================
+// DELETE CONFIRMATION MODAL
+// ==========================================
+
+.delete-confirm-overlay {
+  z-index: 10001;
+}
+
+.delete-confirm-modal {
+  width: 100%;
+  max-width: 390px;
+  background: #ffffff;
+  border: 1px solid #e6e2c5;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+  animation: modalOpen 0.2s ease;
+}
+
+.delete-confirm-header {
+  padding: 15px 20px;
+  background: #29291b;
+  color: #ffffff;
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+}
+
+.delete-confirm-body {
+  padding: 25px 20px;
+  text-align: center;
+
+  p {
+    margin: 12px 0;
+    color: #555548;
+    font-size: 13px;
+  }
+
+  strong {
+    color: #29291b;
+    font-size: 14px;
+  }
+
+  .delete-warning-text {
+    color: #999;
+    font-size: 11px;
+  }
+}
+
+.delete-warning-icon {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffe5ed;
+  border-radius: 50%;
+  color: #e11d59;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.delete-confirm-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 13px 20px;
+  background: #fffde9;
+  border-top: 1px solid #eeecd8;
+}
+
+.delete-cancel-button,
+.delete-confirm-button {
+  min-width: 85px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-cancel-button {
+  background: #ffffff;
+  color: #555548;
+  border: 1px solid #dedecf;
+}
+
+.delete-confirm-button {
+  background: #d9274f;
+  color: #ffffff;
+  border: 1px solid #d9274f;
+
+  &:hover:not(:disabled) {
+    background: #b91c3d;
+  }
+}
+
+.delete-confirm-button:disabled,
+.delete-cancel-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 // ==========================================

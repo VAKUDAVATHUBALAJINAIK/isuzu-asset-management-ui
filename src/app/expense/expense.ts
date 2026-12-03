@@ -1,11 +1,28 @@
 
-import { Component } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef
+} from '@angular/core';
+
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+
+import {
+  ExpenseService,
+  Expense as ExpenseApiModel,
+  ExpenseApiResponse
+} from '../services/expense.service';
+
+// ==========================================
+// FRONTEND EXPENSE MODEL
+// ==========================================
 
 interface ExpenseRecord {
   expenseNo: string;
@@ -24,34 +41,88 @@ interface ExpenseRecord {
   templateUrl: './expense.html',
   styleUrl: './expense.scss'
 })
-export class Expense {
+export class Expense implements OnInit, OnDestroy {
 
-  constructor(private location: Location) {}
+  constructor(
+    private location: Location,
+    private expenseService: ExpenseService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  // ==========================================
+  // PAGE SETTINGS
+  // ==========================================
+
+  pageTitle = 'Expense';
+  pageDescription = 'Manage expense records';
+
+  isLoading = false;
+  isSaving = false;
+
+  // ==========================================
+  // NOTIFICATION
+  // ==========================================
+
+  notificationMessage = '';
+
+  notificationType: 'success' | 'error' = 'success';
+
+  private notificationTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  showNotification(
+    message: string,
+    type: 'success' | 'error'
+  ): void {
+
+    if (this.notificationTimeout) {
+      clearTimeout(this.notificationTimeout);
+      this.notificationTimeout = null;
+    }
+
+    this.notificationMessage = message;
+    this.notificationType = type;
+
+    this.cdr.detectChanges();
+
+    this.notificationTimeout = setTimeout(() => {
+
+      this.notificationMessage = '';
+      this.notificationTimeout = null;
+
+      this.cdr.detectChanges();
+
+    }, 3000);
+  }
+
+  clearNotification(): void {
+
+    if (this.notificationTimeout) {
+      clearTimeout(this.notificationTimeout);
+      this.notificationTimeout = null;
+    }
+
+    this.notificationMessage = '';
+
+    this.cdr.detectChanges();
+  }
+
+  ngOnDestroy(): void {
+
+    if (this.notificationTimeout) {
+      clearTimeout(this.notificationTimeout);
+      this.notificationTimeout = null;
+    }
+  }
 
   // ==========================================
   // EXPENSE DATA
   // ==========================================
 
-  expenses: ExpenseRecord[] = [
-    {
-      expenseNo: 'EXP0002',
-      expenseDate: '2026-08-09',
-      category: 'Repair',
-      paidTo: 'xyz',
-      amount: 1800,
-      mode: 'Cash',
-      remarks: ''
-    },
-    {
-      expenseNo: 'EXP0001',
-      expenseDate: '2026-08-08',
-      category: 'Repair',
-      paidTo: 'XYZ',
-      amount: 1201,
-      mode: 'Cash',
-      remarks: ''
-    }
-  ];
+  expenses: ExpenseRecord[] = [];
+
+  // ==========================================
+  // DROPDOWN DATA
+  // ==========================================
 
   categories: string[] = [
     'Repair',
@@ -74,17 +145,30 @@ export class Expense {
   // ==========================================
 
   searchText = '';
-  pageSize = 10;
+
   currentPage = 1;
+  pageSize = 10;
+
   pageSizeOptions = [5, 10, 25, 50];
 
   // ==========================================
-  // MODAL VARIABLES
+  // EXPENSE MODAL VARIABLES
   // ==========================================
 
   isExpenseModalOpen = false;
   isEditMode = false;
+
   editingExpenseNo = '';
+
+  // ==========================================
+  // DELETE CONFIRMATION MODAL
+  // ==========================================
+
+  isDeleteConfirmOpen = false;
+
+  expenseToDeleteNo: string | null = null;
+
+  isDeleting = false;
 
   // ==========================================
   // EXPENSE FORM
@@ -101,7 +185,15 @@ export class Expense {
   };
 
   // ==========================================
-  // BACK BUTTON
+  // INITIALIZATION
+  // ==========================================
+
+  ngOnInit(): void {
+    this.loadExpenses();
+  }
+
+  // ==========================================
+  // BACK NAVIGATION
   // ==========================================
 
   goBack(): void {
@@ -109,10 +201,11 @@ export class Expense {
   }
 
   // ==========================================
-  // DATE HELPER
+  // TODAY DATE
   // ==========================================
 
   private getTodayDate(): string {
+
     const today = new Date();
 
     const year = today.getFullYear();
@@ -123,24 +216,136 @@ export class Expense {
   }
 
   // ==========================================
+  // MAP API DATA TO FRONTEND MODEL
+  // ==========================================
+
+  private mapExpense(
+    expense: ExpenseApiModel
+  ): ExpenseRecord {
+
+    return {
+      expenseNo: expense.expense_No || '',
+
+      expenseDate: expense.expense_Date
+        ? String(expense.expense_Date).substring(0, 10)
+        : '',
+
+      category: expense.category || '',
+
+      paidTo: expense.paid_To || '',
+
+      amount: Number(expense.amount || 0),
+
+      mode: expense.payment_Mode || '',
+
+      remarks: expense.remarks || ''
+    };
+  }
+
+  // ==========================================
+  // GET ALL EXPENSES FROM API
+  // ==========================================
+
+  loadExpenses(): void {
+
+    this.isLoading = true;
+
+    this.cdr.detectChanges();
+
+    this.expenseService.GetAllExpenses().subscribe({
+
+      next: (
+        response: ExpenseApiResponse<ExpenseApiModel[]>
+      ) => {
+
+        console.log('Expense API Response:', response);
+        console.log('Expense API Data:', response.data);
+
+        if (response.status && Array.isArray(response.data)) {
+
+          this.expenses = response.data.map(
+            (expense: ExpenseApiModel) => this.mapExpense(expense)
+          );
+
+          this.expenses.sort((a, b) =>
+            b.expenseNo.localeCompare(a.expenseNo)
+          );
+
+          this.currentPage = Math.min(
+            this.currentPage,
+            this.totalPages
+          );
+
+          console.log('Mapped Expenses:', this.expenses);
+          console.log('Total Expenses:', this.expenses.length);
+
+        } else {
+
+          this.expenses = [];
+
+          this.showNotification(
+            response.message || 'Unable to retrieve expenses.',
+            'error'
+          );
+        }
+
+        this.isLoading = false;
+
+        this.cdr.detectChanges();
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        console.error('GetAllExpenses Error:', error);
+
+        this.isLoading = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Unable to retrieve expenses.'
+          ),
+          'error'
+        );
+
+        this.cdr.detectChanges();
+
+      }
+
+    });
+  }
+
+  // ==========================================
   // FILTER EXPENSES
   // ==========================================
 
   get filteredExpenses(): ExpenseRecord[] {
+
     const search = this.searchText.trim().toLowerCase();
 
     if (!search) {
       return this.expenses;
     }
 
-    return this.expenses.filter(expense =>
+    return this.expenses.filter((expense: ExpenseRecord) =>
+
       expense.expenseNo.toLowerCase().includes(search) ||
+
       expense.expenseDate.toLowerCase().includes(search) ||
+
+      this.formatDate(expense.expenseDate).toLowerCase().includes(search) ||
+
       expense.category.toLowerCase().includes(search) ||
+
       expense.paidTo.toLowerCase().includes(search) ||
+
       expense.mode.toLowerCase().includes(search) ||
+
       expense.remarks.toLowerCase().includes(search) ||
+
       expense.amount.toString().includes(search)
+
     );
   }
 
@@ -153,6 +358,7 @@ export class Expense {
   // ==========================================
 
   get totalPages(): number {
+
     return Math.max(
       1,
       Math.ceil(this.filteredExpenses.length / this.pageSize)
@@ -160,7 +366,9 @@ export class Expense {
   }
 
   get paginatedExpenses(): ExpenseRecord[] {
-    const startIndex = (this.currentPage - 1) * this.pageSize;
+
+    const startIndex =
+      (this.currentPage - 1) * this.pageSize;
 
     return this.filteredExpenses.slice(
       startIndex,
@@ -169,12 +377,14 @@ export class Expense {
   }
 
   get startEntry(): number {
+
     return this.filteredExpenses.length === 0
       ? 0
       : (this.currentPage - 1) * this.pageSize + 1;
   }
 
   get endEntry(): number {
+
     return Math.min(
       this.currentPage * this.pageSize,
       this.filteredExpenses.length
@@ -182,8 +392,10 @@ export class Expense {
   }
 
   get totalAmount(): number {
+
     return this.filteredExpenses.reduce(
-      (total, expense) => total + expense.amount,
+      (total: number, expense: ExpenseRecord) =>
+        total + expense.amount,
       0
     );
   }
@@ -197,65 +409,67 @@ export class Expense {
   }
 
   previousPage(): void {
+
     if (this.currentPage > 1) {
       this.currentPage--;
     }
   }
 
   nextPage(): void {
+
     if (this.currentPage < this.totalPages) {
       this.currentPage++;
     }
   }
 
   // ==========================================
-  // GENERATE EXPENSE NUMBER
-  // ==========================================
-
-  private generateExpenseNo(): string {
-    const highestNumber = this.expenses.reduce((max, expense) => {
-      const number = Number(expense.expenseNo.replace('EXP', ''));
-
-      return Number.isFinite(number)
-        ? Math.max(max, number)
-        : max;
-    }, 0);
-
-    return `EXP${String(highestNumber + 1).padStart(4, '0')}`;
-  }
-
-  // ==========================================
-  // OPEN ADD EXPENSE MODAL
+  // OPEN NEW EXPENSE MODAL
   // ==========================================
 
   openExpenseModal(): void {
+
+    if (this.isSaving) {
+      return;
+    }
+
+    this.clearNotification();
+
     this.isEditMode = false;
     this.editingExpenseNo = '';
 
     this.resetExpenseForm();
 
-    this.expenseForm.expenseNo = this.generateExpenseNo();
-
     this.isExpenseModalOpen = true;
+
+    this.cdr.detectChanges();
   }
 
   // ==========================================
-  // CLOSE MODAL
+  // CLOSE EXPENSE MODAL
   // ==========================================
 
   closeExpenseModal(): void {
+
+    if (this.isSaving) {
+      return;
+    }
+
     this.isExpenseModalOpen = false;
+
     this.isEditMode = false;
     this.editingExpenseNo = '';
 
     this.resetExpenseForm();
+
+    this.cdr.detectChanges();
   }
 
   // ==========================================
-  // RESET FORM
+  // RESET EXPENSE FORM
   // ==========================================
 
   resetExpenseForm(): void {
+
     this.expenseForm = {
       expenseNo: '',
       expenseDate: this.getTodayDate(),
@@ -268,126 +482,522 @@ export class Expense {
   }
 
   // ==========================================
+  // VALIDATE EXPENSE FORM
+  // ==========================================
+
+  private validateExpenseForm(): boolean {
+
+    const paidTo = this.expenseForm.paidTo.trim();
+
+    const amount = Number(this.expenseForm.amount);
+
+    if (!this.expenseForm.expenseDate) {
+
+      this.showNotification(
+        'Please select Expense Date.',
+        'error'
+      );
+
+      return false;
+    }
+
+    if (!this.expenseForm.category) {
+
+      this.showNotification(
+        'Please select Category.',
+        'error'
+      );
+
+      return false;
+    }
+
+    if (!paidTo) {
+
+      this.showNotification(
+        'Please enter Paid To.',
+        'error'
+      );
+
+      return false;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+
+      this.showNotification(
+        'Please enter a valid Amount greater than zero.',
+        'error'
+      );
+
+      return false;
+    }
+
+    if (!this.expenseForm.mode) {
+
+      this.showNotification(
+        'Please select Payment Mode.',
+        'error'
+      );
+
+      return false;
+    }
+
+    return true;
+  }
+
+  // ==========================================
+  // PREPARE EXPENSE API REQUEST
+  // ==========================================
+
+  private prepareExpenseRequest(): ExpenseApiModel {
+
+    return {
+
+      expense_Date: this.expenseForm.expenseDate,
+
+      category: this.expenseForm.category,
+
+      paid_To: this.expenseForm.paidTo.trim(),
+
+      amount: Number(this.expenseForm.amount),
+
+      payment_Mode: this.expenseForm.mode,
+
+      remarks: this.expenseForm.remarks.trim() || null
+
+    };
+  }
+
+  // ==========================================
   // SAVE / UPDATE EXPENSE
   // ==========================================
 
   saveExpense(): void {
-    const paidTo = this.expenseForm.paidTo.trim();
-    const amount = Number(this.expenseForm.amount);
 
-    if (!this.expenseForm.expenseDate) {
-      alert('Please select Expense Date.');
+    this.clearNotification();
+
+    if (this.isSaving) {
       return;
     }
 
-    if (!this.expenseForm.category) {
-      alert('Please select Category.');
+    if (!this.validateExpenseForm()) {
       return;
     }
 
-    if (!paidTo) {
-      alert('Please enter Paid To.');
-      return;
-    }
+    const expenseData = this.prepareExpenseRequest();
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      alert('Please enter a valid Amount greater than zero.');
-      return;
-    }
+    console.log('Expense Request Payload:', expenseData);
 
-    if (!this.expenseForm.mode) {
-      alert('Please select Payment Mode.');
-      return;
-    }
+    this.isSaving = true;
+
+    this.cdr.detectChanges();
+
+    // ======================================
+    // UPDATE EXISTING EXPENSE
+    // ======================================
 
     if (this.isEditMode) {
-      const index = this.expenses.findIndex(
-        expense => expense.expenseNo === this.editingExpenseNo
-      );
 
-      if (index === -1) {
-        alert('Expense record not found.');
+      if (!this.editingExpenseNo) {
+
+        this.isSaving = false;
+
+        this.showNotification(
+          'Expense Number is missing.',
+          'error'
+        );
+
         return;
       }
 
-      this.expenses = this.expenses.map((expense, i) =>
-        i === index
-          ? {
-              ...expense,
-              expenseDate: this.expenseForm.expenseDate,
-              category: this.expenseForm.category,
-              paidTo,
-              amount,
-              mode: this.expenseForm.mode,
-              remarks: this.expenseForm.remarks.trim()
-            }
-          : expense
-      );
+      this.expenseService.UpdateExpense(
+        this.editingExpenseNo,
+        expenseData
+      ).subscribe({
 
-      alert('Expense updated successfully!');
-    } else {
-      const newExpense: ExpenseRecord = {
-        expenseNo: this.expenseForm.expenseNo || this.generateExpenseNo(),
-        expenseDate: this.expenseForm.expenseDate,
-        category: this.expenseForm.category,
-        paidTo,
-        amount,
-        mode: this.expenseForm.mode,
-        remarks: this.expenseForm.remarks.trim()
-      };
+        next: (
+          response: ExpenseApiResponse<any>
+        ) => {
 
-      this.expenses = [newExpense, ...this.expenses];
+          this.isSaving = false;
 
-      alert('Expense saved successfully!');
+          if (response.status) {
+
+            this.isExpenseModalOpen = false;
+
+            this.isEditMode = false;
+            this.editingExpenseNo = '';
+
+            this.resetExpenseForm();
+
+            this.currentPage = 1;
+
+            this.showNotification(
+              response.message || 'Expense Updated Successfully!',
+              'success'
+            );
+
+            this.loadExpenses();
+
+          } else {
+
+            this.showNotification(
+              response.message || 'Expense update failed.',
+              'error'
+            );
+          }
+
+          this.cdr.detectChanges();
+
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          this.isSaving = false;
+
+          console.error('Update Expense Error:', error);
+
+          this.showNotification(
+            this.getErrorMessage(
+              error,
+              'Unable to update expense.'
+            ),
+            'error'
+          );
+
+          this.cdr.detectChanges();
+
+        }
+
+      });
+
     }
 
-    this.currentPage = 1;
-    this.closeExpenseModal();
+    // ======================================
+    // SAVE NEW EXPENSE
+    // ======================================
+
+    else {
+
+      this.expenseService.SaveExpense(
+        expenseData
+      ).subscribe({
+
+        next: (
+          response: ExpenseApiResponse<any>
+        ) => {
+
+          this.isSaving = false;
+
+          if (response.status) {
+
+            this.isExpenseModalOpen = false;
+
+            this.isEditMode = false;
+            this.editingExpenseNo = '';
+
+            this.resetExpenseForm();
+
+            this.currentPage = 1;
+            this.searchText = '';
+
+            this.showNotification(
+              response.message || 'Expense Saved Successfully!',
+              'success'
+            );
+
+            this.loadExpenses();
+
+          } else {
+
+            this.showNotification(
+              response.message || 'Expense could not be saved.',
+              'error'
+            );
+          }
+
+          this.cdr.detectChanges();
+
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          this.isSaving = false;
+
+          console.error('Save Expense Error:', error);
+
+          this.showNotification(
+            this.getErrorMessage(
+              error,
+              'Unable to save expense.'
+            ),
+            'error'
+          );
+
+          this.cdr.detectChanges();
+
+        }
+
+      });
+
+    }
   }
 
   // ==========================================
-  // EDIT EXPENSE
+  // EDIT EXPENSE - GET BY NUMBER
   // ==========================================
 
   editExpense(expense: ExpenseRecord): void {
-    this.isEditMode = true;
-    this.editingExpenseNo = expense.expenseNo;
 
-    this.expenseForm = {
-      expenseNo: expense.expenseNo,
-      expenseDate: expense.expenseDate,
-      category: expense.category,
-      paidTo: expense.paidTo,
-      amount: expense.amount,
-      mode: expense.mode,
-      remarks: expense.remarks
-    };
+    this.clearNotification();
 
-    this.isExpenseModalOpen = true;
-  }
-
-  // ==========================================
-  // DELETE EXPENSE
-  // ==========================================
-
-  deleteExpense(expenseNo: string): void {
-    const confirmed = confirm(
-      `Are you sure you want to delete ${expenseNo}?`
-    );
-
-    if (!confirmed) {
+    if (this.isSaving) {
       return;
     }
 
-    this.expenses = this.expenses.filter(
-      expense => expense.expenseNo !== expenseNo
-    );
+    this.isLoading = true;
 
-    if (this.currentPage > this.totalPages) {
-      this.currentPage = this.totalPages;
+    this.cdr.detectChanges();
+
+    this.expenseService.GetExpenseById(
+      expense.expenseNo
+    ).subscribe({
+
+      next: (
+        response: ExpenseApiResponse<ExpenseApiModel>
+      ) => {
+
+        this.isLoading = false;
+
+        if (response.status && response.data) {
+
+          const selectedExpense = this.mapExpense(response.data);
+
+          this.isEditMode = true;
+
+          this.editingExpenseNo = selectedExpense.expenseNo;
+
+          this.expenseForm = {
+
+            expenseNo: selectedExpense.expenseNo,
+
+            expenseDate: selectedExpense.expenseDate,
+
+            category: selectedExpense.category,
+
+            paidTo: selectedExpense.paidTo,
+
+            amount: selectedExpense.amount,
+
+            mode: selectedExpense.mode,
+
+            remarks: selectedExpense.remarks
+
+          };
+
+          this.isExpenseModalOpen = true;
+
+          this.cdr.detectChanges();
+
+        } else {
+
+          this.showNotification(
+            response.message || 'Unable to retrieve expense details.',
+            'error'
+          );
+        }
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        this.isLoading = false;
+
+        console.error('Get Expense By ID Error:', error);
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Unable to retrieve expense details.'
+          ),
+          'error'
+        );
+
+        this.cdr.detectChanges();
+
+      }
+
+    });
+  }
+
+  // ==========================================
+  // OPEN DELETE CONFIRMATION MODAL
+  // ==========================================
+
+  deleteExpense(expenseNo: string): void {
+
+    if (this.isDeleting || this.isLoading) {
+      return;
     }
 
-    alert('Expense deleted successfully!');
+    this.clearNotification();
+
+    this.expenseToDeleteNo = expenseNo;
+
+    this.isDeleteConfirmOpen = true;
+
+    this.cdr.detectChanges();
+  }
+
+  // ==========================================
+  // CANCEL DELETE
+  // ==========================================
+
+  cancelDeleteExpense(): void {
+
+    if (this.isDeleting) {
+      return;
+    }
+
+    this.isDeleteConfirmOpen = false;
+
+    this.expenseToDeleteNo = null;
+
+    this.cdr.detectChanges();
+  }
+
+  // ==========================================
+  // CONFIRM DELETE EXPENSE
+  // ==========================================
+
+  confirmDeleteExpense(): void {
+
+    if (
+      !this.expenseToDeleteNo ||
+      this.isDeleting
+    ) {
+      return;
+    }
+
+    const expenseNo = this.expenseToDeleteNo;
+
+    const isLastRecordOnPage =
+      this.paginatedExpenses.length === 1 &&
+      this.currentPage > 1;
+
+    this.isDeleting = true;
+
+    this.cdr.detectChanges();
+
+    this.expenseService.DeleteExpense(
+      expenseNo
+    ).subscribe({
+
+      next: (
+        response: ExpenseApiResponse<any>
+      ) => {
+
+        this.isDeleting = false;
+
+        if (response.status) {
+
+          this.isDeleteConfirmOpen = false;
+
+          this.expenseToDeleteNo = null;
+
+          if (isLastRecordOnPage) {
+            this.currentPage--;
+          }
+
+          this.showNotification(
+            response.message || 'Expense deleted successfully.',
+            'success'
+          );
+
+          this.loadExpenses();
+
+        } else {
+
+          this.showNotification(
+            'Unable to delete expense.',
+            'error'
+          );
+        }
+
+        this.cdr.detectChanges();
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        this.isDeleting = false;
+
+        console.error('Delete Expense Error:', error);
+
+        this.showNotification(
+          'Unable to delete expense.',
+          'error'
+        );
+
+        this.cdr.detectChanges();
+
+      }
+
+    });
+  }
+
+  // ==========================================
+  // API ERROR MESSAGE
+  // ==========================================
+
+  private getErrorMessage(
+    error: HttpErrorResponse,
+    fallbackMessage: string
+  ): string {
+
+    const apiError = error?.error;
+
+    if (typeof apiError === 'string' && apiError.trim()) {
+      return apiError;
+    }
+
+    if (
+      typeof apiError?.message === 'string' &&
+      apiError.message.trim()
+    ) {
+      return apiError.message;
+    }
+
+    if (
+      typeof apiError?.title === 'string' &&
+      apiError.title.trim()
+    ) {
+      return apiError.title;
+    }
+
+    if (apiError?.errors && typeof apiError.errors === 'object') {
+
+      const validationMessages = Object.values(
+        apiError.errors as Record<string, unknown>
+      )
+        .flatMap(value =>
+          Array.isArray(value) ? value : [value]
+        )
+        .filter(value => typeof value === 'string');
+
+      if (validationMessages.length > 0) {
+        return validationMessages.join(' ');
+      }
+    }
+
+    if (error.status === 400) {
+      return 'Invalid expense details. Please check the entered values.';
+    }
+
+    if (error.status === 0) {
+      return 'Unable to connect to Expense API. Please check whether the API is running.';
+    }
+
+    return fallbackMessage;
   }
 
   // ==========================================
@@ -395,11 +1005,14 @@ export class Expense {
   // ==========================================
 
   formatDate(date: string): string {
+
     if (!date) {
       return '';
     }
 
-    const [year, month, day] = date.split('-');
+    const datePart = date.substring(0, 10);
+
+    const [year, month, day] = datePart.split('-');
 
     const dateObject = new Date(
       Number(year),
@@ -419,20 +1032,36 @@ export class Expense {
   // ==========================================
 
   exportExcel(): void {
-    const exportData = this.filteredExpenses.map(expense => ({
-      'Expense No.': expense.expenseNo,
-      'Date': this.formatDate(expense.expenseDate),
-      'Category': expense.category,
-      'Paid To': expense.paidTo,
-      'Amount': expense.amount,
-      'Mode': expense.mode,
-      'Remarks': expense.remarks
-    }));
 
-    if (exportData.length === 0) {
-      alert('No expense records available to export.');
+    if (this.filteredExpenses.length === 0) {
+
+      this.showNotification(
+        'No expense records available to export.',
+        'error'
+      );
+
       return;
     }
+
+    const exportData = this.filteredExpenses.map(
+      (expense: ExpenseRecord) => ({
+
+        'Expense No.': expense.expenseNo,
+
+        'Date': this.formatDate(expense.expenseDate),
+
+        'Category': expense.category,
+
+        'Paid To': expense.paidTo,
+
+        'Amount': expense.amount,
+
+        'Mode': expense.mode,
+
+        'Remarks': expense.remarks
+
+      })
+    );
 
     const worksheet = XLSX.utils.json_to_sheet(exportData);
 
@@ -464,6 +1093,7 @@ export class Expense {
       'Expenses'
     );
 
+    // Download directly. No success notification.
     XLSX.writeFile(workbook, 'Expense_Report.xlsx');
   }
 
@@ -472,8 +1102,14 @@ export class Expense {
   // ==========================================
 
   exportPDF(): void {
+
     if (this.filteredExpenses.length === 0) {
-      alert('No expense records available to export.');
+
+      this.showNotification(
+        'No expense records available to export.',
+        'error'
+      );
+
       return;
     }
 
@@ -505,18 +1141,30 @@ export class Expense {
       46
     );
 
-    const tableData = this.filteredExpenses.map(expense => [
-      expense.expenseNo,
-      this.formatDate(expense.expenseDate),
-      expense.category,
-      expense.paidTo,
-      `Rs. ${expense.amount.toLocaleString('en-IN')}`,
-      expense.mode,
-      expense.remarks
-    ]);
+    const tableData = this.filteredExpenses.map(
+      (expense: ExpenseRecord) => [
+
+        expense.expenseNo,
+
+        this.formatDate(expense.expenseDate),
+
+        expense.category,
+
+        expense.paidTo,
+
+        `Rs. ${expense.amount.toLocaleString('en-IN')}`,
+
+        expense.mode,
+
+        expense.remarks
+
+      ]
+    );
 
     autoTable(doc, {
+
       startY: 53,
+
       head: [[
         'Expense No.',
         'Date',
@@ -526,18 +1174,25 @@ export class Expense {
         'Mode',
         'Remarks'
       ]],
+
       body: tableData,
+
       theme: 'grid',
+
       styles: {
         fontSize: 9,
         cellPadding: 3
       },
+
       headStyles: {
         fillColor: [41, 41, 27],
         textColor: 255
       }
+
     });
 
+    // Download directly. No success notification.
     doc.save('Expense_Report.pdf');
   }
+
 }

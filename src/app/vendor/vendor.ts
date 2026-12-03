@@ -2,12 +2,14 @@
 import {
   Component,
   OnInit,
+  OnDestroy,
   ChangeDetectorRef
 } from '@angular/core';
 
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
@@ -42,10 +44,10 @@ interface VendorRecord {
   templateUrl: './vendor.html',
   styleUrl: './vendor.scss'
 })
-export class Vendor implements OnInit {
+export class Vendor implements OnInit, OnDestroy {
 
   constructor(
-    private location: Location,
+    private router: Router,
     private vendorService: VendorService,
     private cdr: ChangeDetectorRef
   ) {}
@@ -72,25 +74,66 @@ export class Vendor implements OnInit {
   isDeleting = false;
 
   // ==========================================
-  // PAGE NOTIFICATION
+  // NOTIFICATION
+  // AUTO HIDE AFTER 3 SECONDS
   // ==========================================
 
   notificationMessage = '';
 
   notificationType: 'success' | 'error' = 'success';
 
+  private notificationTimer: ReturnType<typeof setTimeout> | null = null;
+
   showNotification(
     message: string,
     type: 'success' | 'error'
   ): void {
+
+    // Clear previous notification timer
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+      this.notificationTimer = null;
+    }
+
     this.notificationMessage = message;
     this.notificationType = type;
+
     this.cdr.detectChanges();
+
+    // Automatically hide notification after 3 seconds
+    this.notificationTimer = setTimeout(() => {
+
+      this.notificationMessage = '';
+      this.notificationTimer = null;
+
+      this.cdr.detectChanges();
+
+    }, 3000);
   }
 
   clearNotification(): void {
+
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+      this.notificationTimer = null;
+    }
+
     this.notificationMessage = '';
+
     this.cdr.detectChanges();
+  }
+
+  // ==========================================
+  // COMPONENT DESTROY
+  // ==========================================
+
+  ngOnDestroy(): void {
+
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+      this.notificationTimer = null;
+    }
+
   }
 
   // ==========================================
@@ -151,6 +194,7 @@ export class Vendor implements OnInit {
           (vendor: VendorApiModel) => this.mapVendor(vendor)
         );
 
+        // Keep current page within valid pagination range
         this.currentPage = Math.min(
           this.currentPage,
           this.totalPages
@@ -172,7 +216,10 @@ export class Vendor implements OnInit {
         this.isLoading = false;
 
         this.showNotification(
-          this.getErrorMessage(error, 'Unable to retrieve vendors.'),
+          this.getErrorMessage(
+            error,
+            'Unable to retrieve vendors.'
+          ),
           'error'
         );
 
@@ -199,6 +246,7 @@ export class Vendor implements OnInit {
       address: vendor.address || '',
       remarks: vendor.remarks || ''
     };
+
   }
 
   // ==========================================
@@ -214,21 +262,26 @@ export class Vendor implements OnInit {
     }
 
     return this.vendors.filter(vendor =>
+
       vendor.vendorCode.toLowerCase().includes(search) ||
       vendor.vendorName.toLowerCase().includes(search) ||
       vendor.contactPerson.toLowerCase().includes(search) ||
       vendor.mobile.toLowerCase().includes(search) ||
       vendor.email.toLowerCase().includes(search) ||
       vendor.gstNumber.toLowerCase().includes(search)
+
     );
+
   }
 
   filterVendors(): void {
+
     this.currentPage = 1;
+
   }
 
   // ==========================================
-  // PAGINATION
+  // PAGINATION - TOTAL PAGES
   // ==========================================
 
   get totalPages(): number {
@@ -237,7 +290,12 @@ export class Vendor implements OnInit {
       1,
       Math.ceil(this.filteredVendors.length / this.pageSize)
     );
+
   }
+
+  // ==========================================
+  // PAGINATION - DISPLAY VENDORS
+  // ==========================================
 
   get paginatedVendors(): VendorRecord[] {
 
@@ -247,28 +305,105 @@ export class Vendor implements OnInit {
       startIndex,
       startIndex + this.pageSize
     );
+
   }
 
-  MathMin(first: number, second: number): number {
-    return Math.min(first, second);
+  // ==========================================
+  // PAGINATION - START RECORD
+  // ==========================================
+
+  get startRecord(): number {
+
+    return this.filteredVendors.length === 0
+      ? 0
+      : (this.currentPage - 1) * this.pageSize + 1;
+
   }
+
+  // ==========================================
+  // PAGINATION - END RECORD
+  // ==========================================
+
+  get endRecord(): number {
+
+    return Math.min(
+      this.currentPage * this.pageSize,
+      this.filteredVendors.length
+    );
+
+  }
+
+  // ==========================================
+  // PAGINATION - PAGE NUMBERS
+  // ==========================================
+
+  get pageNumbers(): number[] {
+
+    return Array.from(
+      { length: this.totalPages },
+      (_, index) => index + 1
+    );
+
+  }
+
+  // ==========================================
+  // PAGINATION - CHANGE PAGE SIZE
+  // ==========================================
 
   changePageSize(): void {
+
     this.currentPage = 1;
+
+    this.cdr.detectChanges();
+
   }
+
+  // ==========================================
+  // PAGINATION - PREVIOUS PAGE
+  // ==========================================
 
   previousPage(): void {
 
     if (this.currentPage > 1) {
+
       this.currentPage--;
+
+      this.cdr.detectChanges();
+
     }
+
   }
+
+  // ==========================================
+  // PAGINATION - NEXT PAGE
+  // ==========================================
 
   nextPage(): void {
 
     if (this.currentPage < this.totalPages) {
+
       this.currentPage++;
+
+      this.cdr.detectChanges();
+
     }
+
+  }
+
+  // ==========================================
+  // PAGINATION - SELECT PAGE
+  // ==========================================
+
+  goToPage(page: number): void {
+
+    if (page >= 1 && page <= this.totalPages) {
+
+      this.currentPage = page;
+
+      this.cdr.detectChanges();
+
+    }
+
   }
 
   // ==========================================
@@ -287,10 +422,11 @@ export class Vendor implements OnInit {
     this.isVendorModalOpen = true;
 
     this.cdr.detectChanges();
+
   }
 
   // ==========================================
-  // CLOSE MODAL
+  // CLOSE VENDOR MODAL
   // ==========================================
 
   closeVendorModal(): void {
@@ -303,10 +439,11 @@ export class Vendor implements OnInit {
     this.resetVendorForm();
 
     this.cdr.detectChanges();
+
   }
 
   // ==========================================
-  // RESET FORM
+  // RESET VENDOR FORM
   // ==========================================
 
   resetVendorForm(): void {
@@ -321,6 +458,7 @@ export class Vendor implements OnInit {
       address: '',
       remarks: ''
     };
+
   }
 
   // ==========================================
@@ -335,54 +473,79 @@ export class Vendor implements OnInit {
     const gstNumber = this.vendorForm.gstNumber.trim().toUpperCase();
 
     if (!vendorName) {
-      this.showNotification('Please enter Vendor Name.', 'error');
+
+      this.showNotification(
+        'Please enter Vendor Name.',
+        'error'
+      );
+
       return false;
+
     }
 
     if (vendorName.length < 2 || vendorName.length > 150) {
+
       this.showNotification(
         'Vendor Name must contain 2 to 150 characters.',
         'error'
       );
+
       return false;
+
     }
 
     if (!mobile) {
-      this.showNotification('Please enter Mobile Number.', 'error');
+
+      this.showNotification(
+        'Please enter Mobile Number.',
+        'error'
+      );
+
       return false;
+
     }
 
     if (!/^[6-9][0-9]{9}$/.test(mobile)) {
+
       this.showNotification(
         'Please enter a valid 10-digit Indian Mobile Number.',
         'error'
       );
+
       return false;
+
     }
 
     if (
       email &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
+
       this.showNotification(
         'Please enter a valid Email Address.',
         'error'
       );
+
       return false;
+
     }
 
     if (
       gstNumber &&
       !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstNumber)
     ) {
+
       this.showNotification(
         'Please enter a valid 15-character GST Number.',
         'error'
       );
+
       return false;
+
     }
 
     return true;
+
   }
 
   // ==========================================
@@ -392,6 +555,7 @@ export class Vendor implements OnInit {
   private prepareVendorRequest(): VendorRequest {
 
     return {
+
       vendor_Name: this.vendorForm.vendorName.trim(),
 
       contact_Person:
@@ -410,7 +574,9 @@ export class Vendor implements OnInit {
 
       remarks:
         this.vendorForm.remarks.trim() || null
+
     };
+
   }
 
   // ==========================================
@@ -428,7 +594,7 @@ export class Vendor implements OnInit {
     const vendorData = this.prepareVendorRequest();
 
     // ======================================
-    // UPDATE VENDOR - HTTP POST
+    // UPDATE EXISTING VENDOR
     // ======================================
 
     if (this.isEditMode) {
@@ -441,6 +607,7 @@ export class Vendor implements OnInit {
         );
 
         return;
+
       }
 
       this.vendorService.updateVendor(
@@ -464,7 +631,10 @@ export class Vendor implements OnInit {
         error: (error: HttpErrorResponse) => {
 
           this.showNotification(
-            this.getErrorMessage(error, 'Unable to update vendor.'),
+            this.getErrorMessage(
+              error,
+              'Unable to update vendor.'
+            ),
             'error'
           );
 
@@ -475,7 +645,7 @@ export class Vendor implements OnInit {
     }
 
     // ======================================
-    // SAVE NEW VENDOR - HTTP POST
+    // SAVE NEW VENDOR
     // ======================================
 
     else {
@@ -502,7 +672,10 @@ export class Vendor implements OnInit {
         error: (error: HttpErrorResponse) => {
 
           this.showNotification(
-            this.getErrorMessage(error, 'Unable to save vendor.'),
+            this.getErrorMessage(
+              error,
+              'Unable to save vendor.'
+            ),
             'error'
           );
 
@@ -511,6 +684,7 @@ export class Vendor implements OnInit {
       });
 
     }
+
   }
 
   // ==========================================
@@ -527,6 +701,17 @@ export class Vendor implements OnInit {
 
       next: (response: VendorApiResponse<VendorApiModel>) => {
 
+        if (!response.data) {
+
+          this.showNotification(
+            'Vendor details not found.',
+            'error'
+          );
+
+          return;
+
+        }
+
         const selectedVendor = this.mapVendor(response.data);
 
         this.isEditMode = true;
@@ -534,6 +719,7 @@ export class Vendor implements OnInit {
         this.editingVendorCode = selectedVendor.vendorCode;
 
         this.vendorForm = {
+
           vendorCode: selectedVendor.vendorCode,
           vendorName: selectedVendor.vendorName,
           contactPerson: selectedVendor.contactPerson,
@@ -542,6 +728,7 @@ export class Vendor implements OnInit {
           gstNumber: selectedVendor.gstNumber,
           address: selectedVendor.address,
           remarks: selectedVendor.remarks
+
         };
 
         this.isVendorModalOpen = true;
@@ -563,6 +750,7 @@ export class Vendor implements OnInit {
       }
 
     });
+
   }
 
   // ==========================================
@@ -574,9 +762,11 @@ export class Vendor implements OnInit {
     this.clearNotification();
 
     this.selectedVendorCode = vendorCode;
+
     this.isDeleteModalOpen = true;
 
     this.cdr.detectChanges();
+
   }
 
   // ==========================================
@@ -590,13 +780,15 @@ export class Vendor implements OnInit {
     }
 
     this.isDeleteModalOpen = false;
+
     this.selectedVendorCode = '';
 
     this.cdr.detectChanges();
+
   }
 
   // ==========================================
-  // CONFIRM DELETE VENDOR - HTTP GET
+  // CONFIRM DELETE VENDOR
   // ==========================================
 
   confirmDeleteVendor(): void {
@@ -606,6 +798,7 @@ export class Vendor implements OnInit {
     }
 
     this.isDeleting = true;
+
     this.cdr.detectChanges();
 
     const deletedCode = this.selectedVendorCode;
@@ -617,11 +810,14 @@ export class Vendor implements OnInit {
       next: (response: VendorApiResponse<{ vendor_Code: string }>) => {
 
         this.isDeleting = false;
+
         this.isDeleteModalOpen = false;
+
         this.selectedVendorCode = '';
 
         this.showNotification(
-          response.message || `Vendor ${deletedCode} Deleted Successfully!`,
+          response.message ||
+          `Vendor ${deletedCode} Deleted Successfully!`,
           'success'
         );
 
@@ -648,6 +844,7 @@ export class Vendor implements OnInit {
       }
 
     });
+
   }
 
   // ==========================================
@@ -661,11 +858,15 @@ export class Vendor implements OnInit {
 
     const apiMessage = error?.error?.message;
 
-    if (typeof apiMessage === 'string' && apiMessage.trim()) {
+    if (
+      typeof apiMessage === 'string' &&
+      apiMessage.trim()
+    ) {
       return apiMessage;
     }
 
     return fallbackMessage;
+
   }
 
   // ==========================================
@@ -682,9 +883,11 @@ export class Vendor implements OnInit {
       );
 
       return;
+
     }
 
     const exportData = this.filteredVendors.map(vendor => ({
+
       'Vendor Code': vendor.vendorCode,
       'Vendor Name': vendor.vendorName,
       'Contact Person': vendor.contactPerson,
@@ -693,6 +896,7 @@ export class Vendor implements OnInit {
       'GST Number': vendor.gstNumber,
       'Address': vendor.address,
       'Remarks': vendor.remarks
+
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(exportData);
@@ -705,12 +909,16 @@ export class Vendor implements OnInit {
       'Vendors'
     );
 
-    XLSX.writeFile(workbook, 'Vendor_Records.xlsx');
+    XLSX.writeFile(
+      workbook,
+      'Vendor_Records.xlsx'
+    );
 
     this.showNotification(
       'Vendor Excel file exported successfully.',
       'success'
     );
+
   }
 
   // ==========================================
@@ -727,12 +935,18 @@ export class Vendor implements OnInit {
       );
 
       return;
+
     }
 
     const doc = new jsPDF('landscape');
 
     doc.setFontSize(18);
-    doc.text('Vendor Records', 14, 15);
+
+    doc.text(
+      'Vendor Records',
+      14,
+      15
+    );
 
     doc.setFontSize(10);
 
@@ -743,15 +957,19 @@ export class Vendor implements OnInit {
     );
 
     const tableRows = this.filteredVendors.map(vendor => [
+
       vendor.vendorCode,
       vendor.vendorName,
       vendor.contactPerson,
       vendor.mobile,
       vendor.gstNumber
+
     ]);
 
     autoTable(doc, {
+
       startY: 30,
+
       head: [[
         'Vendor Code',
         'Vendor Name',
@@ -759,31 +977,41 @@ export class Vendor implements OnInit {
         'Mobile',
         'GST Number'
       ]],
+
       body: tableRows,
+
       theme: 'grid',
+
       styles: {
         fontSize: 9,
         cellPadding: 3
       },
+
       headStyles: {
+        fillColor: [41, 41, 28],
+        textColor: 255,
         fontStyle: 'bold'
       }
+
     });
 
     doc.save('Vendor_Records.pdf');
 
     this.showNotification(
-      'Vendor PDF exported successfully.',
+      'Vendor PDF file exported successfully.',
       'success'
     );
+
   }
 
   // ==========================================
-  // BACK NAVIGATION
+  // BACK TO DASHBOARD
   // ==========================================
 
   goBack(): void {
-    this.location.back();
+
+    this.router.navigateByUrl('/dashboard');
+
   }
 
 }

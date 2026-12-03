@@ -1,0 +1,316 @@
+
+<div class="reports-page">
+
+  <!-- PAGE HEADER -->
+  <div class="reports-heading">
+
+    <div class="heading-left">
+
+      <button
+        type="button"
+        class="back-button"
+        (click)="goToDashboard()"
+        title="Back to Dashboard"
+        aria-label="Back to Dashboard">
+        <span class="back-arrow">←</span>
+      </button>
+
+      <div class="heading-text">
+        <h2>Reports</h2>
+        <p>Generate, view and export asset management reports</p>
+      </div>
+
+    </div>
+
+    <div class="heading-right">
+      <span class="report-live-indicator">
+        <span class="live-dot"></span>
+        Report Center
+      </span>
+    </div>
+
+  </div>
+
+  <!-- REPORT CARD -->
+  <div class="reports-card">
+
+    <!-- REPORT TABS -->
+    <div class="report-tabs">
+
+      <button
+        *ngFor="let report of reports"
+        type="button"
+        class="report-tab"
+        [class.active]="activeReport.name === report.name"
+        (click)="selectReport(report)">
+        {{ report.name }}
+      </button>
+
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="report-toolbar">
+
+      <div class="report-filters">
+
+        <!-- FROM DATE -->
+        <div class="filter-control date-control">
+          <label for="fromDate">From</label>
+          <input
+            id="fromDate"
+            type="date"
+            [(ngModel)]="fromDate"
+            (ngModelChange)="onFilterChange()"
+            aria-label="From date">
+        </div>
+
+        <!-- TO DATE -->
+        <div class="filter-control date-control">
+          <label for="toDate">To</label>
+          <input
+            id="toDate"
+            type="date"
+            [(ngModel)]="toDate"
+            [min]="fromDate"
+            (ngModelChange)="onFilterChange()"
+            aria-label="To date">
+        </div>
+
+        <!-- ASSET / EMPLOYEE DROPDOWN -->
+        <div class="filter-control select-control" *ngIf="hasDropdown">
+          <label for="reportFilter">{{ activeReport.filterLabel }}</label>
+          <select
+            id="reportFilter"
+            [(ngModel)]="selectedFilter"
+            (ngModelChange)="onFilterChange()">
+
+            <option value="">Select {{ activeReport.name }}</option>
+
+            <option
+              *ngFor="let option of filterOptions"
+              [value]="option">
+              {{ option }}
+            </option>
+
+          </select>
+        </div>
+
+        <!-- SEARCH -->
+        <div class="filter-control search-control">
+          <label for="reportSearch">Search</label>
+          <div class="search-input-wrap">
+            <span class="search-icon">⌕</span>
+            <input
+              id="reportSearch"
+              type="text"
+              [(ngModel)]="searchTerm"
+              (ngModelChange)="onFilterChange()"
+              placeholder="Search report...">
+          </div>
+        </div>
+
+        <!-- RESET -->
+        <button
+          type="button"
+          class="reset-button"
+          (click)="resetFilters()"
+          title="Clear filters">
+          <span>↻</span>
+          Reset
+        </button>
+
+      </div>
+
+      <!-- EXPORT ACTIONS -->
+      <div class="report-actions">
+
+        <button
+          type="button"
+          class="action-button"
+          (click)="printReport()">
+          <span class="action-icon">▣</span>
+          Print
+        </button>
+
+        <button
+          type="button"
+          class="action-button"
+          (click)="exportPDF()">
+          <span class="action-icon">▤</span>
+          PDF
+        </button>
+
+        <button
+          type="button"
+          class="action-button"
+          (click)="exportExcel()">
+          <span class="action-icon">▦</span>
+          Excel
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- TABLE AREA -->
+    <div class="report-table-container">
+
+      <!-- DROPDOWN EMPTY STATE -->
+      <div
+        class="empty-state"
+        *ngIf="!shouldShowRows">
+
+        <div class="empty-icon">▤</div>
+        <h3>Select {{ activeReport.name }}</h3>
+        <p>Please select an item from the dropdown to view the report.</p>
+
+      </div>
+
+      <!-- NO DATA STATE -->
+      <div
+        class="empty-state"
+        *ngIf="shouldShowRows && filteredRows.length === 0">
+
+        <div class="empty-icon">⌕</div>
+        <h3>No records found</h3>
+        <p>Try changing your search text or date filters.</p>
+
+      </div>
+
+      <!-- DATA TABLE -->
+      <div
+        class="table-scroll"
+        *ngIf="shouldShowRows && filteredRows.length > 0">
+
+        <table class="report-table">
+
+          <thead>
+            <tr>
+              <th *ngFor="let column of activeReport.columns">
+                {{ column.label }}
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let row of paginatedRows">
+
+              <td *ngFor="let column of activeReport.columns">
+
+                <ng-container
+                  *ngIf="
+                    column.key === 'status' ||
+                    column.key === 'condition';
+                    else normalCell
+                  ">
+
+                  <span
+                    class="status-badge"
+                    [ngClass]="String(row[column.key]).toLowerCase()">
+                    {{ row[column.key] }}
+                  </span>
+
+                </ng-container>
+
+                <ng-template #normalCell>
+                  {{ formatCell(row[column.key], column.key) }}
+                </ng-template>
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="report-footer">
+
+      <div class="footer-summary">
+
+        <span class="summary-label">Total records:</span>
+        <strong>{{ filteredRows.length }}</strong>
+
+        <span class="footer-divider">|</span>
+
+        <span class="summary-label">Grand Total:</span>
+
+        <strong *ngIf="grandTotal !== null">
+          {{ formatCurrency(grandTotal) }}
+        </strong>
+
+        <strong *ngIf="grandTotal === null">—</strong>
+
+      </div>
+
+      <div class="footer-pagination">
+
+        <span class="showing-text">
+          Showing {{ startRecord }}–{{ endRecord }}
+          of {{ filteredRows.length }} entries
+        </span>
+
+        <span class="footer-divider">|</span>
+
+        <label for="pageSize">Rows per page:</label>
+
+        <select
+          id="pageSize"
+          [(ngModel)]="pageSize"
+          (ngModelChange)="changePageSize()">
+
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+          <option [ngValue]="100">100</option>
+
+        </select>
+
+        <div class="pagination-buttons">
+
+          <button
+            type="button"
+            class="page-navigation"
+            [disabled]="currentPage === 1"
+            (click)="changePage(currentPage - 1)">
+            Prev
+          </button>
+
+          <button
+            type="button"
+            *ngFor="let page of pages"
+            class="page-number"
+            [class.active-page]="currentPage === page"
+            (click)="changePage(page)">
+            {{ page }}
+          </button>
+
+          <button
+            type="button"
+            class="page-navigation"
+            [disabled]="currentPage === totalPages"
+            (click)="changePage(currentPage + 1)">
+            Next
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- FOOTNOTE -->
+  <div class="reports-note">
+    <span class="note-icon">ⓘ</span>
+    Report data is currently displayed using sample records. Live data will be connected through APIs later.
+  </div>
+
+</div>
